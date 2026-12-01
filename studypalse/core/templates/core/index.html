@@ -401,6 +401,101 @@
             color: #d6a80d;
         }
 
+        @media (max-width: 767.98px) {
+            .red-navbar {
+                display: grid;
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+                gap: 6px;
+                padding: 8px;
+            }
+
+            .nav-pill-red {
+                min-width: 0;
+                padding: 10px 6px;
+                font-size: 0.88rem;
+                white-space: normal;
+            }
+
+            .nav-pill-red:last-child {
+                grid-column: 1 / -1;
+            }
+
+            .hero-section {
+                padding: 32px 20px;
+            }
+
+            .hero-title {
+                font-size: 1.8rem;
+            }
+
+            .hero-section > .d-flex {
+                flex-direction: column;
+            }
+
+            .hero-section .btn {
+                width: 100%;
+            }
+
+            .panel-card {
+                padding: 24px 20px;
+            }
+
+            #notes-view .panel-card form > .d-flex.gap-3,
+            #tamper-view form {
+                flex-direction: column;
+            }
+
+            #notes-view .panel-card form > .d-flex.gap-3 .btn,
+            #tamper-view form .btn {
+                width: 100%;
+            }
+
+            #borrowing-view .panel-card > .d-flex {
+                flex-wrap: wrap;
+            }
+
+            #borrowing-view .panel-card > .d-flex > :first-child {
+                min-width: 0;
+                overflow-wrap: anywhere;
+            }
+
+            pre {
+                padding: 16px;
+                white-space: pre-wrap;
+                overflow-wrap: anywhere;
+            }
+        }
+
+        @media (max-width: 575.98px) {
+            .header-section {
+                padding-top: 16px;
+            }
+
+            .header-section .d-flex.justify-content-center.align-items-center {
+                flex-wrap: wrap;
+            }
+
+            .header-section h3 {
+                font-size: 1.35rem !important;
+            }
+
+            .mid-wide-container {
+                width: calc(100% - 24px);
+            }
+
+            .hero-section {
+                padding: 28px 16px;
+            }
+
+            .hero-title {
+                font-size: 1.55rem;
+            }
+
+            .panel-card {
+                padding: 20px 16px;
+            }
+        }
+
     </style>
 </head>
 <body>
@@ -497,7 +592,7 @@
                     <div class="stat-card">
                         <small class="text-secondary d-block font-monospace"><i class="bi bi-check-circle-fill me-1"></i> INTEGRITY STATUS</small>
                         <h4 class="fw-bold text-white mt-2 mb-1">{{ integrity_status }}</h4>
-                        <small class="{% if integrity_status == 'Verified' %}text-success{% else %}text-secondary{% endif %}"><span class="pulse-dot {% if integrity_status == 'Verified' %}pulse-green{% else %}pulse-red{% endif %}"></span>{% if integrity_status == 'Verified' %}Authentication tag valid{% else %}{{ integrity_status }}{% endif %}</small>
+                        <small class="text-secondary"><span class="pulse-dot {% if integrity_status == 'Verified' %}pulse-green{% else %}pulse-red{% endif %}"></span>{% if integrity_status == 'Verified' %}Authentication tag valid{% else %}{{ integrity_status }}{% endif %}</small>
                     </div>
                 </div>
                 <div class="col-md-3">
@@ -535,7 +630,7 @@
 
                         {% if result_note %}
                         <div class="mt-4 p-4 bg-dark border border-success rounded-3 shadow-sm">
-                            <strong class="text-success fs-6"><i class="bi bi-check-circle-fill me-2"></i> Recovered Plaintext:</strong>
+                            <strong class="text-secondary fs-6"><i class="bi bi-check-circle-fill me-2"></i> Recovered Plaintext:</strong>
                             <p class="mb-0 mt-2 text-white font-monospace fs-6">{{ result_note }}</p>
                         </div>
                         {% endif %}
@@ -561,7 +656,7 @@
                     </div>
 
                     <div class="panel-card">
-                        <h5 class="fw-bold text-white mb-3"><i class="bi bi-bell-fill text-warning me-2"></i>Local Notifications Log</h5>
+                        <h5 class="fw-bold text-white mb-3"><i class="bi bi-bell-fill text-secondary me-2"></i>Local Notifications Log</h5>
                         <div class="terminal-box">
                             <div class="terminal-header">
                                 <span class="dot" style="background-color: #ff5f56;"></span>
@@ -581,7 +676,7 @@
         <!-- VIEW 3: TAMPER DEMO -->
         <div id="tamper-view" class="tab-view-panel">
             <div class="panel-card">
-                <h3 class="fw-bold text-warning mb-3"><i class="bi bi-exclamation-triangle-fill me-2"></i>Built-in Ciphertext Tamper Demonstration</h3>
+                <h3 class="fw-bold text-secondary mb-3"><i class="bi bi-exclamation-triangle-fill me-2"></i>Built-in Ciphertext Tamper Demonstration</h3>
                 <p class="text-secondary mb-4 fs-5" style="line-height: 1.6;">
                     <strong>How AES-GCM Authentication Works:</strong> AES-GCM generates an Authentication Tag alongside ciphertext. If any bit is modified, decryption fails with an integrity error.
                 </p>
@@ -598,7 +693,7 @@
                 </form>
 
                 {% if tamper_info %}
-                <div class="p-4 bg-dark border border-warning rounded-3 font-monospace text-warning fs-6">
+                <div class="p-4 bg-dark border border-warning rounded-3 font-monospace text-secondary fs-6">
                     {{ tamper_info }}
                 </div>
                 {% else %}

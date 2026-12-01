@@ -53,6 +53,7 @@ class StudyPulseWebsiteTests(SimpleTestCase):
 			{"action": "borrow", "item_name": "Cryptography Handbook", "student_id": "STU-1"},
 		)
 		self.assertContains(response, "Borrow request submitted")
+		self.assertFalse(study.KEY_FILE.exists())
 		record = study._read_json_list(study.BORROW_FILE)[0]
 
 		response = self.client.post("/", {"action": "search", "keyword": "handbook"})
@@ -65,3 +66,46 @@ class StudyPulseWebsiteTests(SimpleTestCase):
 	def test_empty_note_shows_validation_message(self):
 		response = self.client.post("/", {"action": "encrypt", "study_note": "   "})
 		self.assertContains(response, "empty notes are not saved")
+
+	def test_invalid_borrow_due_date_shows_error_instead_of_server_error(self):
+		study._write_json_list(
+			study.BORROW_FILE,
+			[
+				{"id": "overdue", "item": "Book", "status": "borrowed", "due_date": "2000-01-01"},
+				{"id": "bad-date", "item": "Book", "status": "borrowed", "due_date": "not-a-date"},
+			],
+		)
+
+		response = self.client.get("/")
+
+		self.assertEqual(response.status_code, 200)
+		self.assertTrue(response.context["is_error"])
+		self.assertContains(response, "Borrow record bad-date has an invalid due date.")
+		self.assertEqual(study._read_json_list(study.NOTIFICATIONS_FILE), [])
+
+	def test_corrupt_borrow_file_shows_error_instead_of_server_error(self):
+		study.BORROW_FILE.write_text("{", encoding="utf-8")
+
+		response = self.client.get("/")
+
+		self.assertEqual(response.status_code, 200)
+		self.assertTrue(response.context["is_error"])
+		self.assertContains(response, "borrows.json")
+
+	def test_invalid_borrow_entry_shows_error_instead_of_server_error(self):
+		study._write_json_list(study.BORROW_FILE, [None])
+
+		response = self.client.get("/")
+
+		self.assertEqual(response.status_code, 200)
+		self.assertTrue(response.context["is_error"])
+		self.assertContains(response, "borrows.json contains an invalid entry.")
+
+	def test_corrupt_notifications_file_shows_error_instead_of_server_error(self):
+		study.NOTIFICATIONS_FILE.write_text("{", encoding="utf-8")
+
+		response = self.client.get("/")
+
+		self.assertEqual(response.status_code, 200)
+		self.assertTrue(response.context["is_error"])
+		self.assertContains(response, "notifications.json")

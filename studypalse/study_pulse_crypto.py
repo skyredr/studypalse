@@ -41,6 +41,8 @@ def encrypt_note(note, key):
 
 
 def decrypt_note(encrypted_record, key):
+    if not isinstance(encrypted_record, dict):
+        raise ValueError("Encrypted data is missing or has an invalid JSON format.")
     try:
         nonce = bytes.fromhex(encrypted_record["nonce"])
         ciphertext = bytes.fromhex(encrypted_record["ciphertext"])
@@ -64,7 +66,12 @@ def tamper_test():
         raise FileNotFoundError("Encrypt a study note before running the tamper test.")
 
     encrypted_record = json.loads(DATA_FILE.read_text(encoding="utf-8"))
-    ciphertext = bytearray(bytes.fromhex(encrypted_record["ciphertext"]))
+    if not isinstance(encrypted_record, dict):
+        raise ValueError("Encrypted data is missing or has an invalid JSON format.")
+    try:
+        ciphertext = bytearray(bytes.fromhex(encrypted_record["ciphertext"]))
+    except (KeyError, TypeError, ValueError) as error:
+        raise ValueError("Encrypted data is missing or has an invalid JSON format.") from error
     if not ciphertext:
         raise ValueError("The stored ciphertext is empty and cannot be altered.")
 
@@ -73,12 +80,17 @@ def tamper_test():
     DATA_FILE.write_text(json.dumps(encrypted_record, indent=2), encoding="utf-8")
 
 
-def _read_json_list(file_path):
+def _read_json_list(file_path, item_type=None):
     if not file_path.exists():
         return []
-    data = json.loads(file_path.read_text(encoding="utf-8"))
+    try:
+        data = json.loads(file_path.read_text(encoding="utf-8"))
+    except json.JSONDecodeError as error:
+        raise ValueError(f"{file_path.name} contains invalid JSON.") from error
     if not isinstance(data, list):
         raise ValueError(f"{file_path.name} must contain a JSON list.")
+    if item_type is not None and any(not isinstance(item, item_type) for item in data):
+        raise ValueError(f"{file_path.name} contains an invalid entry.")
     return data
 
 
@@ -87,14 +99,14 @@ def _write_json_list(file_path, records):
 
 
 def add_notification(message):
-    notifications = _read_json_list(NOTIFICATIONS_FILE)
+    notifications = _read_json_list(NOTIFICATIONS_FILE, str)
     timestamped_message = f"{datetime.now().astimezone().isoformat(timespec='minutes')}: {message}"
     notifications.append(timestamped_message)
     _write_json_list(NOTIFICATIONS_FILE, notifications)
 
 
 def show_notifications():
-    notifications = _read_json_list(NOTIFICATIONS_FILE)
+    notifications = _read_json_list(NOTIFICATIONS_FILE, str)
     if not notifications:
         print("No notifications yet.")
         return
@@ -106,7 +118,7 @@ def request_borrow(item_name, student_id):
     if not item_name.strip() or not student_id.strip():
         raise ValueError("Both an item name and student ID are required.")
 
-    records = _read_json_list(BORROW_FILE)
+    records = _read_json_list(BORROW_FILE, dict)
     record = {
         "id": uuid.uuid4().hex[:8],
         "item": item_name.strip(),
@@ -123,9 +135,9 @@ def request_borrow(item_name, student_id):
 
 
 def return_borrow(record_id):
-    records = _read_json_list(BORROW_FILE)
+    records = _read_json_list(BORROW_FILE, dict)
     for record in records:
-        if record.get("id", "").casefold() == record_id.strip().casefold():
+        if str(record.get("id", "")).casefold() == record_id.strip().casefold():
             if record.get("status") != "borrowed":
                 raise ValueError("That item has already been returned.")
             record["status"] = "returned"
@@ -137,20 +149,28 @@ def return_borrow(record_id):
 
 
 def check_overdue_reminders():
-    records = _read_json_list(BORROW_FILE)
+    records = _read_json_list(BORROW_FILE, dict)
     today = date.today()
-    changed = False
+    overdue_records = []
     for record in records:
         due_date = record.get("due_date")
-        if (
-            record.get("status") == "borrowed"
-            and due_date
-            and date.fromisoformat(due_date) < today
-            and not record.get("overdue_notified", False)
-        ):
-            add_notification(f"Overdue reminder: {record.get('item', 'item')} (record {record.get('id')}).")
-            record["overdue_notified"] = True
-            changed = True
+        if record.get("status") != "borrowed" or not due_date:
+            continue
+        try:
+            parsed_due_date = date.fromisoformat(due_date)
+        except (TypeError, ValueError) as error:
+            record_id = record.get("id", "unknown")
+            raise ValueError(
+                f"Borrow record {record_id} has an invalid due date."
+            ) from error
+        if parsed_due_date < today and not record.get("overdue_notified", False):
+            overdue_records.append(record)
+
+    changed = False
+    for record in overdue_records:
+        add_notification(f"Overdue reminder: {record.get('item', 'item')} (record {record.get('id')}).")
+        record["overdue_notified"] = True
+        changed = True
     if changed:
         _write_json_list(BORROW_FILE, records)
 
@@ -167,7 +187,7 @@ def search_records(keyword, key):
         if keyword in note.casefold():
             matches.append("The encrypted study note matches your search.")
 
-    for record in _read_json_list(BORROW_FILE):
+    for record in _read_json_list(BORROW_FILE, dict):
         searchable_text = " ".join(str(value) for value in record.values()).casefold()
         if keyword in searchable_text:
             matches.append(
@@ -178,7 +198,7 @@ def search_records(keyword, key):
 
 
 def display_borrow_records():
-    records = _read_json_list(BORROW_FILE)
+    records = _read_json_list(BORROW_FILE, dict)
     if not records:
         print("No borrowing records yet.")
         return
