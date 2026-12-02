@@ -37,6 +37,16 @@ class StudyPulseWebsiteTests(SimpleTestCase):
 		self.assertContains(response, "Private test note")
 		self.assertContains(response, "integrity verification succeeded")
 
+	def test_encryption_creates_missing_storage_directory(self):
+		storage = Path(self.temp_dir.name) / "nested"
+		with patch.object(study, "STORAGE_DIR", storage), patch.object(
+			study, "KEY_FILE", storage / "key.bin"
+		), patch.object(study, "DATA_FILE", storage / "note.json"):
+			study.encrypt_note("Private test note", study.load_or_create_key())
+
+		self.assertTrue((storage / "key.bin").exists())
+		self.assertTrue((storage / "note.json").exists())
+
 	def test_tampering_is_reported_as_integrity_failure(self):
 		study.encrypt_note("Tamper test note", study.load_or_create_key())
 		self.client.post("/", {"action": "tamper_test"})

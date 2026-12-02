@@ -1,5 +1,6 @@
 import json
 import os
+import tempfile
 import uuid
 from datetime import date, datetime, timedelta
 from pathlib import Path
@@ -9,11 +10,20 @@ from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 
 
 # Change these values to move or rename the local data files.
-STORAGE_DIR = Path(__file__).resolve().parent
+DEFAULT_STORAGE_DIR = (
+    Path(tempfile.gettempdir()) / "study-pulse"
+    if os.environ.get("VERCEL") == "1"
+    else Path(__file__).resolve().parent
+)
+STORAGE_DIR = Path(os.environ.get("STUDY_PULSE_STORAGE_DIR", DEFAULT_STORAGE_DIR))
 KEY_FILE = STORAGE_DIR / "study_pulse.key"
 DATA_FILE = STORAGE_DIR / "encrypted_study_note.json"
 BORROW_FILE = STORAGE_DIR / "borrow_records.json"
 NOTIFICATIONS_FILE = STORAGE_DIR / "notifications.json"
+
+
+def _ensure_storage_dir():
+    STORAGE_DIR.mkdir(parents=True, exist_ok=True)
 
 
 class IntegrityFailure(Exception):
@@ -24,6 +34,7 @@ def load_or_create_key():
     if KEY_FILE.exists():
         return KEY_FILE.read_bytes()
 
+    _ensure_storage_dir()
     key = AESGCM.generate_key(bit_length=256)
     KEY_FILE.write_bytes(key)
     return key
@@ -36,6 +47,7 @@ def encrypt_note(note, key):
     nonce = os.urandom(12)
     ciphertext = AESGCM(key).encrypt(nonce, note.encode("utf-8"), None)
     encrypted_record = {"nonce": nonce.hex(), "ciphertext": ciphertext.hex()}
+    _ensure_storage_dir()
     DATA_FILE.write_text(json.dumps(encrypted_record, indent=2), encoding="utf-8")
     return encrypted_record
 
@@ -77,6 +89,7 @@ def tamper_test():
 
     ciphertext[0] ^= 1
     encrypted_record["ciphertext"] = ciphertext.hex()
+    _ensure_storage_dir()
     DATA_FILE.write_text(json.dumps(encrypted_record, indent=2), encoding="utf-8")
 
 
@@ -95,6 +108,7 @@ def _read_json_list(file_path, item_type=None):
 
 
 def _write_json_list(file_path, records):
+    file_path.parent.mkdir(parents=True, exist_ok=True)
     file_path.write_text(json.dumps(records, indent=2), encoding="utf-8")
 
 
