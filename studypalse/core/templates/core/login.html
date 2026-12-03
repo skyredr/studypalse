@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-{% load static socialaccount %}
+{% load static %}
 <html lang="en">
 <head>
     <meta charset="UTF-8">
@@ -62,42 +62,6 @@
             background: #a90d27;
         }
 
-        .google-login-button {
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            gap: 10px;
-            width: 100%;
-            padding: 12px;
-            color: #17243a;
-            background: #fff;
-            border: 1px solid #aabbd0;
-            border-radius: 8px;
-            font-weight: 700;
-            cursor: pointer;
-        }
-
-        .google-login-button:hover {
-            background: #f4f7fb;
-            color: #103f78;
-            border-color: #103f78;
-        }
-
-        .google-mark {
-            font-size: 1.15rem;
-            font-weight: 800;
-            background: conic-gradient(
-                from -45deg,
-                #4285f4 0deg 90deg,
-                #34a853 90deg 180deg,
-                #fbbc05 180deg 270deg,
-                #ea4335 270deg 360deg
-            );
-            background-clip: text;
-            -webkit-background-clip: text;
-            -webkit-text-fill-color: transparent;
-        }
-
         .errorlist {
             color: #c8102e;
             padding-left: 20px;
@@ -133,22 +97,6 @@
             </div>
             <button type="submit" class="login-button">Log In</button>
         </form>
-
-        {% if google_oauth_enabled %}
-        <div class="text-center text-secondary my-3">or</div>
-        <form method="post" action="{% provider_login_url 'google' %}">
-            {% csrf_token %}
-            <button class="google-login-button" type="submit" aria-label="Continue with Google">
-                <span class="google-mark" aria-hidden="true">G</span>
-                Google
-            </button>
-        </form>
-        <p class="small text-secondary text-center mt-2 mb-0">Use your verified @ua.edu.ph Google account.</p>
-        {% else %}
-        <p class="small text-secondary text-center mt-3 mb-0">
-            Google sign-in is not configured yet. Add the Google OAuth client ID and secret to enable it.
-        </p>
-        {% endif %}
 
         <p class="small text-center mt-4 mb-0">
             New to UA STUDYPALSE? <a href="{% url 'signup' %}">Create an account</a>

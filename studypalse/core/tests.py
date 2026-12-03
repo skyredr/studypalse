@@ -9,7 +9,7 @@ from django.contrib.auth import get_user_model
 from django.contrib.sites.models import Site
 from allauth.core.exceptions import ImmediateHttpResponse
 from allauth.socialaccount.models import SocialApp
-from django.test import TestCase, override_settings
+from django.test import Client, TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
 from cryptography.exceptions import InvalidTag
@@ -40,6 +40,22 @@ class BrandingAndThemeTests(TestCase):
         self.assertContains(response, "2. Attempt Decryption on Tampered Data")
         self.assertNotContains(response, "Tamper demo passed")
         self.assertNotContains(response, "Tampered sample prepared")
+
+    def test_all_html_pages_include_the_school_logo_favicon(self):
+        anonymous_client = Client()
+        pages = (
+            ("dashboard", self.client, reverse("index")),
+            ("login", anonymous_client, reverse("login")),
+            ("signup", anonymous_client, reverse("signup")),
+            ("logout", anonymous_client, reverse("logout_done")),
+        )
+        favicon = '<link rel="icon" type="image/png" href="/static/core/school-logo.png">'
+
+        for page_name, client, url in pages:
+            with self.subTest(page=page_name):
+                response = client.get(url)
+                self.assertEqual(response.status_code, 200)
+                self.assertContains(response, favicon, html=False)
 
     def test_tamper_demo_changes_ciphertext_and_aes_gcm_rejects_it(self):
         key = AESGCM.generate_key(bit_length=256)
@@ -237,7 +253,7 @@ class AuthenticationAndBorrowingTests(TestCase):
         self.assertContains(response, "name=\"csrfmiddlewaretoken\"")
         self.assertContains(response, reverse("login"))
 
-    def test_google_login_button_is_enabled_for_admin_configured_social_app(self):
+    def test_login_page_has_no_google_ui_even_when_social_app_is_configured(self):
         app = SocialApp.objects.create(
             provider="google",
             name="Google",
@@ -249,12 +265,11 @@ class AuthenticationAndBorrowingTests(TestCase):
         response = self.client.get(reverse("login"))
 
         self.assertEqual(response.status_code, 200)
-        self.assertContains(response, 'action="/accounts/google/login/')
-        self.assertNotContains(response, 'disabled aria-label="Continue with Google"')
-
-        oauth_response = self.client.post(reverse("google_login"))
-        self.assertEqual(oauth_response.status_code, 302)
-        self.assertTrue(oauth_response.url.startswith("https://accounts.google.com/"))
+        self.assertContains(response, "Username or UA email")
+        self.assertNotContains(response, "Continue with Google")
+        self.assertNotContains(response, "Google sign-in")
+        self.assertNotContains(response, 'action="/accounts/google/login/')
+        self.assertNotContains(response, '<div class="text-center text-secondary my-3">or</div>')
 
     def test_email_signup_creates_account_and_logs_user_in(self):
         response = self.client.post(
@@ -305,30 +320,6 @@ class AuthenticationAndBorrowingTests(TestCase):
             }
         },
     )
-    def test_configured_google_login_button_uses_google_oauth_flow(self):
-        response = self.client.get(reverse("login"))
-
-        self.assertEqual(response.status_code, 200)
-        self.assertContains(response, 'action="/accounts/google/login/')
-
-        oauth_response = self.client.post(reverse("google_login"))
-        self.assertEqual(oauth_response.status_code, 302)
-        self.assertTrue(oauth_response.url.startswith("https://accounts.google.com/"))
-
-    @override_settings(
-        GOOGLE_OAUTH_CLIENT_ID="test-client-id",
-        GOOGLE_OAUTH_CLIENT_SECRET="test-client-secret",
-        SOCIALACCOUNT_PROVIDERS={
-            "google": {
-                "APP": {
-                    "client_id": "test-client-id",
-                    "secret": "test-client-secret",
-                    "key": "",
-                },
-                "SCOPE": ["profile", "email"],
-            }
-        },
-    )
     def test_environment_credentials_take_precedence_over_admin_google_app(self):
         app = SocialApp.objects.create(
             provider="google",
@@ -343,7 +334,7 @@ class AuthenticationAndBorrowingTests(TestCase):
         self.assertEqual(response.status_code, 302)
         self.assertTrue(response.url.startswith("https://accounts.google.com/"))
 
-    def test_invalid_login_explains_local_and_google_options(self):
+    def test_invalid_login_shows_standard_account_help(self):
         response = self.client.post(
             reverse("login"),
             {"username": "unknown@ua.edu.ph", "password": "wrong-password"},

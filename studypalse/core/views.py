@@ -12,7 +12,6 @@ from django.db.models import F
 from django.shortcuts import redirect, render
 from django.urls import reverse
 from django.utils import timezone
-from allauth.socialaccount.models import SocialApp
 from cryptography.exceptions import InvalidTag
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 
@@ -28,24 +27,9 @@ DATA_FILE = settings.BASE_DIR / "encrypted_study_note.json"
 BORROW_PERIOD_DAYS = 14
 
 
-def google_oauth_is_configured():
-    if settings.GOOGLE_OAUTH_CLIENT_ID and settings.GOOGLE_OAUTH_CLIENT_SECRET:
-        return True
-    configured_apps = SocialApp.objects.filter(
-        provider="google",
-        sites__pk=settings.SITE_ID,
-    ).exclude(client_id="").exclude(secret="")
-    return configured_apps.count() == 1
-
-
 class StudyPulseLoginView(auth_views.LoginView):
     template_name = "core/login.html"
     authentication_form = UsernameOrUniversityEmailAuthenticationForm
-
-    def get_context_data(self, **kwargs):
-        context = super().get_context_data(**kwargs)
-        context["google_oauth_enabled"] = google_oauth_is_configured()
-        return context
 
 
 def signup(request):
