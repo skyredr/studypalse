@@ -1,3 +1,5 @@
 studypalse/venv/
 
 studypalse/app_env/
+.vercel
+.env*
