@@ -54,19 +54,20 @@ if vercel_url:
     if vercel_host and vercel_host not in ALLOWED_HOSTS:
         ALLOWED_HOSTS.append(vercel_host)
 
-if not ALLOWED_HOSTS:
-    if DEBUG:
-        ALLOWED_HOSTS = ["localhost", "127.0.0.1", "::1"]
-    else:
-        raise ImproperlyConfigured(
-            "Set DJANGO_ALLOWED_HOSTS or VERCEL_URL when DJANGO_DEBUG is disabled."
-        )
+if DEBUG and "::1" not in ALLOWED_HOSTS:
+    ALLOWED_HOSTS.append("::1")
+for host in ("localhost", "127.0.0.1", ".vercel.app", "studypalse.vercel.app"):
+    if host not in ALLOWED_HOSTS:
+        ALLOWED_HOSTS.append(host)
 
 CSRF_TRUSTED_ORIGINS = [
     origin.strip().rstrip("/")
     for origin in os.environ.get("DJANGO_CSRF_TRUSTED_ORIGINS", "").split(",")
     if origin.strip()
 ]
+for origin in ("https://*.vercel.app", "https://studypalse.vercel.app"):
+    if origin not in CSRF_TRUSTED_ORIGINS:
+        CSRF_TRUSTED_ORIGINS.append(origin)
 SESSION_COOKIE_SECURE = not DEBUG
 CSRF_COOKIE_SECURE = not DEBUG
 if os.environ.get("VERCEL"):
