@@ -1,31 +1,85 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="light">
+{% load static %}
+<html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>STUDY PULSE Web Demo</title>
-    <script>
-        const savedTheme = localStorage.getItem("studyPulseTheme");
-        if (savedTheme === "light" || savedTheme === "dark") {
-            document.documentElement.dataset.theme = savedTheme;
-        }
-    </script>
+    <title>UA STUDYPALSE</title>
+    <link rel="icon" type="image/png" href="{% static 'core/school-logo.png' %}">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
     <style>
+        :root {
+            --ua-blue: #103f78;
+            --ua-blue-dark: #092f5c;
+            --ua-blue-light: #dce9f7;
+            --ua-yellow: #f5c400;
+            --ua-red: #c8102e;
+            --ua-white: #ffffff;
+            --ua-text: #17243a;
+            --ua-muted: #5d6b7d;
+        }
+
+        body.dark-mode {
+            --ua-blue-light: #1d3555;
+            --ua-text: #edf3fa;
+            --ua-muted: #b6c4d6;
+            background-color: #111827;
+            color: var(--ua-text);
+        }
+
         body {
-            background-color: #0b0e14;
-            color: #e6edf3;
+            background-color: #f4f7fb;
+            color: var(--ua-text);
             font-family: system-ui, -apple-system, sans-serif;
             min-height: 100vh;
         }
 
+        button,
+        input,
+        textarea {
+            font: inherit;
+        }
+
         /* Header & Brand Section */
         .header-section {
-            background: linear-gradient(180deg, #161b22 0%, #0d1117 100%);
-            padding-top: 22px;
-            padding-bottom: 16px;
-            border-bottom: 1px solid #21262d;
+            background: linear-gradient(180deg, var(--ua-white) 0%, #edf3fa 100%);
+            padding: 22px 0 16px;
+            border-bottom: 4px solid var(--ua-yellow);
+            position: relative;
+        }
+
+        body.dark-mode .header-section {
+            background: linear-gradient(180deg, #17233a 0%, #111827 100%);
+        }
+
+        .theme-toggle {
+            position: absolute;
+            top: 18px;
+            right: 2.5%;
+            width: 42px;
+            height: 42px;
+            border: 2px solid var(--ua-blue);
+            border-radius: 50%;
+            background: var(--ua-white);
+            color: var(--ua-blue-dark);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            z-index: 10;
+        }
+
+        .theme-toggle:hover {
+            background: var(--ua-yellow);
+            border-color: var(--ua-yellow);
+        }
+
+        body.dark-mode .theme-toggle {
+            background: #24344d;
+            color: var(--ua-yellow);
+            border-color: var(--ua-yellow);
         }
 
         /* ONE-TIME ENTRY PUMP ANIMATION (Tatakbo lang pag-open ng site) */
@@ -34,39 +88,48 @@
             transform-origin: center;
         }
 
+        .brand-logo {
+            width: 46px;
+            height: 46px;
+            object-fit: contain;
+            border-radius: 50%;
+        }
+
         @keyframes logoPumpOnce {
             0% {
                 transform: scale(0.8);
-                filter: drop-shadow(0 0 2px rgba(37, 99, 166, 0.2));
+                filter: drop-shadow(0 0 2px rgba(239, 68, 68, 0.2));
             }
             35% {
                 transform: scale(1.25);
-                filter: drop-shadow(0 0 16px rgba(37, 99, 166, 0.55));
+                filter: drop-shadow(0 0 16px rgba(239, 68, 68, 0.9));
             }
             65% {
                 transform: scale(0.95);
-                filter: drop-shadow(0 0 4px rgba(37, 99, 166, 0.3));
+                filter: drop-shadow(0 0 4px rgba(239, 68, 68, 0.4));
             }
             85% {
                 transform: scale(1.1);
-                filter: drop-shadow(0 0 10px rgba(37, 99, 166, 0.45));
+                filter: drop-shadow(0 0 10px rgba(239, 68, 68, 0.7));
             }
             100% {
                 transform: scale(1);
-                filter: drop-shadow(0 0 6px rgba(37, 99, 166, 0.3));
+                filter: drop-shadow(0 0 6px rgba(239, 68, 68, 0.4));
             }
         }
 
         /* Red Navbar with Crimson Glow */
         .red-navbar {
-            background: linear-gradient(90deg, #174a83 0%, #2563a6 100%);
+            background: linear-gradient(90deg, var(--ua-blue-dark) 0%, var(--ua-blue) 100%);
             padding: 10px 18px;
             border-radius: 10px;
             display: flex;
             width: 100%;
             justify-content: space-between;
             align-items: center;
-            box-shadow: 0 4px 20px rgba(23, 74, 131, 0.2);
+            flex-wrap: wrap;
+            gap: 4px;
+            box-shadow: 0 4px 20px rgba(16, 63, 120, 0.22);
         }
 
         .nav-pill-red {
@@ -81,19 +144,33 @@
             align-items: center;
             justify-content: center;
             gap: 8px;
-            flex-grow: 1;
+            flex: 1 1 150px;
             cursor: pointer;
             transition: all 0.25s ease;
         }
 
+        a.nav-pill-red {
+            text-decoration: none;
+        }
+
+        .auth-nav-form {
+            display: flex;
+            flex: 1 1 150px;
+            margin: 0;
+        }
+
+        .auth-nav-form button {
+            width: 100%;
+        }
+
         .nav-pill-red:hover {
-            background-color: rgba(0, 0, 0, 0.15);
-            color: #ffffff;
+            background-color: var(--ua-yellow);
+            color: var(--ua-blue-dark);
         }
 
         .nav-pill-red.active {
-            background-color: #103b6b;
-            color: #ffffff;
+            background-color: var(--ua-red);
+            color: var(--ua-white);
             box-shadow: inset 0 2px 4px rgba(0,0,0,0.3), 0 0 12px rgba(0, 0, 0, 0.2);
         }
 
@@ -114,29 +191,29 @@
 
         /* Hero Banner */
         .hero-section {
-            background-color: #161b22;
-            border: 1px solid #30363d;
+            background-color: var(--ua-white);
+            border: 2px solid var(--ua-blue-light);
             border-radius: 16px;
             padding: 48px 40px;
             text-align: center;
-            box-shadow: 0 8px 24px rgba(0,0,0,0.4);
+            box-shadow: 0 8px 24px rgba(16, 63, 120, 0.12);
         }
 
         .hero-title {
-            color: #ffffff;
+            color: var(--ua-blue-dark);
             font-weight: 800;
             font-size: 2.5rem;
         }
 
         .hero-title span {
-            color: #2563a6;
-            text-shadow: 0 0 15px rgba(37, 99, 166, 0.2);
+            color: var(--ua-red);
+            text-shadow: 0 0 12px rgba(200, 16, 46, 0.18);
         }
 
         /* Stat Cards with Interactive Hover */
         .stat-card {
-            background-color: #161b22;
-            border: 1px solid #30363d;
+            background-color: var(--ua-white);
+            border: 1px solid var(--ua-blue-light);
             border-radius: 14px;
             padding: 26px 30px;
             transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
@@ -144,8 +221,8 @@
 
         .stat-card:hover {
             transform: translateY(-3px);
-            border-color: #484f58;
-            box-shadow: 0 6px 16px rgba(0,0,0,0.3);
+            border-color: var(--ua-yellow);
+            box-shadow: 0 6px 16px rgba(16, 63, 120, 0.14);
         }
 
         /* Live Pulsing Dot Animation */
@@ -158,7 +235,7 @@
             animation: pulse 1.8s infinite;
         }
         .pulse-red { background-color: #ef4444; box-shadow: 0 0 8px #ef4444; }
-        .pulse-green { background-color: #10b981; box-shadow: 0 0 8px #10b981; }
+        .pulse-green { background-color: var(--ua-yellow); box-shadow: 0 0 8px var(--ua-yellow); }
 
         @keyframes pulse {
             0% { transform: scale(0.95); opacity: 0.7; }
@@ -180,83 +257,173 @@
         }
 
         .btn-red-main {
-            background-color: #2563a6;
-            color: white;
-            box-shadow: 0 4px 14px rgba(37, 99, 166, 0.2);
+            background-color: var(--ua-red);
+            color: var(--ua-white);
+            box-shadow: 0 4px 14px rgba(200, 16, 46, 0.25);
         }
         .btn-red-main:hover {
-            background-color: #174a83;
-            color: white;
-            box-shadow: 0 6px 18px rgba(23, 74, 131, 0.3);
+            background-color: #a90d27;
+            color: var(--ua-white);
+            box-shadow: 0 6px 18px rgba(200, 16, 46, 0.35);
         }
 
         .btn-emerald-main {
-            background-color: #f4c542;
-            color: #172b4d;
-            box-shadow: 0 4px 14px rgba(244, 197, 66, 0.25);
+            background-color: var(--ua-blue);
+            color: var(--ua-white);
+            box-shadow: 0 4px 14px rgba(16, 63, 120, 0.25);
         }
         .btn-emerald-main:hover {
-            background-color: #e7b629;
-            color: #172b4d;
-            box-shadow: 0 6px 18px rgba(244, 197, 66, 0.35);
+            background-color: var(--ua-blue-dark);
+            color: var(--ua-white);
+            box-shadow: 0 6px 18px rgba(16, 63, 120, 0.35);
         }
 
         .btn-dark-outline {
-            background-color: #21262d;
-            color: white;
-            border: 1px solid #363b42;
+            background-color: var(--ua-white);
+            color: var(--ua-blue-dark);
+            border: 2px solid var(--ua-blue);
             padding: 15px 26px;
             border-radius: 10px;
             font-weight: 600;
             font-size: 1.02rem;
         }
         .btn-dark-outline:hover {
-            background-color: #30363d;
-            border-color: #8b949e;
-            color: white;
+            background-color: var(--ua-blue-light);
+            border-color: var(--ua-blue-dark);
+            color: var(--ua-blue-dark);
         }
 
         /* Panel Cards */
         .panel-card {
-            background-color: #161b22;
-            border: 1px solid #30363d;
+            background-color: var(--ua-white);
+            border: 1px solid var(--ua-blue-light);
             border-radius: 16px;
             padding: 40px;
-            box-shadow: 0 8px 24px rgba(0,0,0,0.3);
+            box-shadow: 0 8px 24px rgba(16, 63, 120, 0.12);
+        }
+
+        .borrowing-panel {
+            padding: 30px 32px;
+        }
+
+        .borrowing-title {
+            display: flex;
+            align-items: center;
+            gap: 9px;
+            margin: 0 0 18px;
+            color: var(--ua-blue-dark);
+            font-size: 1.4rem;
+            font-weight: 750;
+        }
+
+        .borrowing-title i {
+            color: var(--ua-red);
+        }
+
+        .borrowing-input {
+            min-height: 52px;
+            border: 1px solid #d5deeb;
+            border-radius: 8px;
+            background: var(--ua-white);
+            color: var(--ua-text);
+            font-size: 0.95rem;
+        }
+
+        .borrowing-input:focus {
+            border-color: var(--ua-blue);
+            box-shadow: 0 0 0 3px rgba(16, 63, 120, 0.14);
+        }
+
+        .borrowing-submit {
+            width: 100%;
+            min-height: 52px;
+            border: 0;
+            border-radius: 8px;
+            background: #2866a6;
+            color: #fff;
+            font-weight: 700;
+            box-shadow: 0 4px 12px rgba(16, 63, 120, 0.2);
+        }
+
+        .borrowing-submit:hover:not(:disabled) {
+            background: var(--ua-blue-dark);
+            color: #fff;
+        }
+
+        .borrowing-submit:disabled {
+            cursor: not-allowed;
+            opacity: 0.6;
+        }
+
+        .borrowing-records-title {
+            margin: 22px 0 10px;
+            color: var(--ua-text);
+            font-size: 1rem;
+            font-weight: 700;
+        }
+
+        .borrowing-empty {
+            margin: 0;
+            color: var(--ua-muted);
+        }
+
+        .borrowing-table {
+            --bs-table-bg: transparent;
+            --bs-table-color: var(--ua-text);
+            --bs-table-border-color: var(--ua-blue-light);
+        }
+
+        body.dark-mode .borrowing-title {
+            color: #edf3fa;
+        }
+
+        body.dark-mode .borrowing-input {
+            border-color: #557193;
+            background: #17233a;
+            color: #edf3fa;
         }
 
         .form-control-dark {
-            background-color: #0d1117;
-            border: 1px solid #30363d;
-            color: #f0f6fc;
+            background-color: var(--ua-white);
+            border: 1px solid #aabbd0;
+            color: var(--ua-text);
             border-radius: 10px;
             padding: 18px;
             font-size: 1.02rem;
             transition: border-color 0.2s ease;
         }
 
+        .form-control-dark::placeholder {
+            color: var(--ua-muted);
+            opacity: 1;
+        }
+
         .form-control-dark:focus {
-            background-color: #0d1117;
-            border-color: #2563a6;
-            color: #f0f6fc;
-            box-shadow: 0 0 0 3px rgba(37, 99, 166, 0.2);
+            background-color: var(--ua-white);
+            border-color: var(--ua-blue);
+            color: var(--ua-text);
+            box-shadow: 0 0 0 3px rgba(16, 63, 120, 0.16);
         }
 
         /* Terminal Display Screen */
         .terminal-box {
-            background-color: #05080e;
-            border: 1px solid #21262d;
+            background-color: var(--ua-blue-dark);
+            border: 1px solid var(--ua-blue);
             border-radius: 12px;
             overflow: hidden;
         }
 
         .terminal-header {
-            background-color: #0d1117;
+            background-color: var(--ua-blue);
             padding: 10px 16px;
-            border-bottom: 1px solid #21262d;
+            border-bottom: 2px solid var(--ua-yellow);
             display: flex;
             align-items: center;
             gap: 8px;
+        }
+
+        .system-log-message {
+            color: #ffffff;
         }
 
         .dot {
@@ -268,7 +435,7 @@
 
         pre {
             background-color: transparent;
-            color: #2563a6;
+            color: #ef4444;
             border: none;
             padding: 24px;
             font-family: 'Courier New', Courier, monospace;
@@ -280,272 +447,264 @@
         /* Container Alignment */
         .mid-wide-container {
             width: 95%;
-            max-width: 1750px;
+            max-width: 1480px;
             margin: 0 auto;
         }
 
-        .theme-toggle {
-            display: inline-flex;
-            align-items: center;
-            gap: 10px;
-            padding: 8px 14px;
-            border: 1px solid #484f58;
-            border-radius: 999px;
-            background: #21262d;
-            color: #f0f6fc;
-            font-weight: 600;
+        .text-white {
+            color: var(--ua-blue-dark) !important;
         }
 
-        .theme-toggle:hover {
-            border-color: #8b949e;
+        .panel-heading {
+            color: #ffffff !important;
+            background-color: var(--ua-blue);
+            padding: 12px 16px;
+            border-left: 5px solid var(--ua-yellow);
+            border-radius: 8px;
         }
 
-        .theme-toggle i {
-            color: #fbbf24;
+        .hero-title.panel-heading span {
+            color: #ffffff !important;
+            text-shadow: none;
         }
 
-        html[data-theme="light"] body {
-            background-color: #f4f8ff;
-            color: #172b4d;
+        .text-secondary {
+            color: var(--ua-muted) !important;
         }
 
-        html[data-theme="light"] .header-section {
-            background: linear-gradient(180deg, #ffffff 0%, #edf4fc 100%);
-            border-bottom-color: #d5e1f0;
+        .text-danger {
+            color: var(--ua-red) !important;
         }
 
-        html[data-theme="light"] .header-section .text-white:not(.badge),
-        html[data-theme="light"] #main-content .text-white {
-            color: #172b4d !important;
+        .text-success,
+        .text-info {
+            color: var(--ua-blue) !important;
         }
 
-        html[data-theme="light"] .hero-section,
-        html[data-theme="light"] .stat-card,
-        html[data-theme="light"] .panel-card {
-            background-color: #ffffff;
-            border-color: #d5e1f0;
-            box-shadow: 0 8px 24px rgba(23, 74, 131, 0.07);
+        .text-warning {
+            color: #a67c00 !important;
         }
 
-        html[data-theme="light"] .hero-title {
-            color: #172b4d;
+        .bg-dark {
+            background-color: #edf3fa !important;
+            color: var(--ua-text);
         }
 
-        html[data-theme="light"] .stat-card:hover {
-            border-color: #9db6d2;
-            box-shadow: 0 6px 16px rgba(23, 74, 131, 0.12);
+        .bg-danger {
+            background-color: var(--ua-red) !important;
         }
 
-        html[data-theme="light"] .btn-dark-outline {
-            background-color: #ffffff;
-            border-color: #c5d5e8;
-            color: #174a83;
+        .badge.bg-danger {
+            color: var(--ua-white) !important;
         }
 
-        html[data-theme="light"] .btn-dark-outline:hover {
-            background-color: #edf4fc;
-            border-color: #8eabc9;
-            color: #103b6b;
+        .border-secondary {
+            border-color: #b7c5d6 !important;
         }
 
-        html[data-theme="light"] .form-control-dark,
-        html[data-theme="light"] .form-control-dark:focus {
-            background-color: #ffffff;
-            border-color: #c5d5e8;
-            color: #172b4d;
+        .border-success {
+            border-color: var(--ua-blue) !important;
         }
 
-        html[data-theme="light"] .form-control-dark:focus {
-            border-color: #2563a6;
-            box-shadow: 0 0 0 3px rgba(37, 99, 166, 0.15);
+        .border-warning {
+            border-color: var(--ua-yellow) !important;
         }
 
-        html[data-theme="light"] .form-control-dark::placeholder {
-            color: #6b7280;
+        body.dark-mode .hero-section,
+        body.dark-mode .stat-card,
+        body.dark-mode .panel-card,
+        body.dark-mode .form-control-dark {
+            background-color: #17233a;
+            color: var(--ua-text);
+            border-color: #2d4668;
         }
 
-        html[data-theme="light"] .terminal-box {
-            background-color: #f8fbff;
-            border-color: #d5e1f0;
+        body.dark-mode .form-control-dark:focus {
+            background-color: #17233a !important;
+            color: #edf3fa !important;
         }
 
-        html[data-theme="light"] .terminal-header {
-            background-color: #edf4fc;
-            border-bottom-color: #d5e1f0;
+        body.dark-mode .form-control-dark {
+            background-color: #17233a !important;
+            color: #edf3fa !important;
+            border-color: #557193;
+            caret-color: #f5c400;
         }
 
-        html[data-theme="light"] pre {
-            color: #174a83;
+        body.dark-mode .form-control-dark::placeholder {
+            color: #c1ccda;
+            opacity: 1;
         }
 
-        html[data-theme="light"] #main-content .bg-dark {
-            background-color: #f8fbff !important;
-            color: #174a83 !important;
+        body.dark-mode .text-white {
+            color: #ffffff !important;
         }
 
-        html[data-theme="light"] #main-content .border-secondary {
-            border-color: #c5d5e8 !important;
+        body.dark-mode .text-secondary {
+            color: var(--ua-muted) !important;
         }
 
-        html[data-theme="light"] #main-content .text-info {
-            color: #1769aa !important;
+        body.dark-mode .text-success,
+        body.dark-mode .text-info {
+            color: #76a9df !important;
         }
 
-        html[data-theme="light"] .theme-toggle {
-            background-color: #ffffff;
-            border-color: #c5d5e8;
-            color: #174a83;
+        body.dark-mode .text-warning {
+            color: #ffe36e !important;
         }
 
-        html[data-theme="light"] .theme-toggle i {
-            color: #d6a80d;
+        body.dark-mode .text-danger {
+            color: #ff8092 !important;
         }
 
-        @media (max-width: 767.98px) {
-            .red-navbar {
-                display: grid;
-                grid-template-columns: repeat(2, minmax(0, 1fr));
-                gap: 6px;
-                padding: 8px;
-            }
-
-            .nav-pill-red {
-                min-width: 0;
-                padding: 10px 6px;
-                font-size: 0.88rem;
-                white-space: normal;
-            }
-
-            .nav-pill-red:last-child {
-                grid-column: 1 / -1;
-            }
-
-            .hero-section {
-                padding: 32px 20px;
-            }
-
-            .hero-title {
-                font-size: 1.8rem;
-            }
-
-            .hero-section > .d-flex {
-                flex-direction: column;
-            }
-
-            .hero-section .btn {
-                width: 100%;
-            }
-
-            .panel-card {
-                padding: 24px 20px;
-            }
-
-            #notes-view .panel-card form > .d-flex.gap-3,
-            #tamper-view form {
-                flex-direction: column;
-            }
-
-            #notes-view .panel-card form > .d-flex.gap-3 .btn,
-            #tamper-view form .btn {
-                width: 100%;
-            }
-
-            #borrowing-view .panel-card > .d-flex {
-                flex-wrap: wrap;
-            }
-
-            #borrowing-view .panel-card > .d-flex > :first-child {
-                min-width: 0;
-                overflow-wrap: anywhere;
-            }
-
-            pre {
-                padding: 16px;
-                white-space: pre-wrap;
-                overflow-wrap: anywhere;
-            }
+        body.dark-mode .bg-dark {
+            background-color: #24344d !important;
+            color: var(--ua-text);
         }
 
-        @media (max-width: 575.98px) {
+        body.dark-mode .btn-dark-outline {
+            background-color: #24344d;
+            color: #ffffff;
+            border-color: #76a9df;
+        }
+
+        body.dark-mode .alert {
+            color: #ffffff;
+        }
+
+        @media (max-width: 768px) {
             .header-section {
-                padding-top: 16px;
-            }
-
-            .header-section .d-flex.justify-content-center.align-items-center {
-                flex-wrap: wrap;
-            }
-
-            .header-section h3 {
-                font-size: 1.35rem !important;
+                padding-top: 70px;
             }
 
             .mid-wide-container {
                 width: calc(100% - 24px);
             }
 
+            .borrowing-panel {
+                padding: 24px 20px;
+            }
+
+            .red-navbar {
+                display: grid;
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+                padding: 8px;
+            }
+
+            .nav-pill-red {
+                min-width: 0;
+                padding: 10px 6px;
+                font-size: 0.9rem;
+            }
+
             .hero-section {
-                padding: 28px 16px;
+                padding: 30px 18px;
             }
 
             .hero-title {
-                font-size: 1.55rem;
+                font-size: clamp(1.45rem, 6vw, 2rem);
+                line-height: 1.25;
             }
 
             .panel-card {
-                padding: 20px 16px;
+                padding: 22px;
+            }
+
+            .panel-heading {
+                font-size: 1.2rem;
+                line-height: 1.35;
+            }
+
+            .hero-section > .d-flex,
+            .panel-card form .d-flex {
+                flex-direction: column;
+            }
+
+            .hero-section > .d-flex > button,
+            .panel-card form .d-flex > button {
+                width: 100%;
+            }
+
+            #tamper-view form {
+                flex-direction: column;
             }
         }
 
+        @media (max-width: 480px) {
+            .theme-toggle {
+                top: 12px;
+                right: 12px;
+                width: 38px;
+                height: 38px;
+            }
+
+            .brand-logo {
+                width: 38px;
+                height: 38px;
+            }
+
+            .header-section h3 {
+                font-size: 1.25rem !important;
+            }
+
+            .header-section .badge {
+                margin-left: 0.25rem !important;
+                font-size: 0.7rem;
+            }
+
+            .panel-card {
+                padding: 16px;
+            }
+
+            .panel-heading {
+                padding: 10px 12px;
+                font-size: 1.05rem;
+            }
+
+            pre {
+                padding: 16px;
+                overflow-x: auto;
+            }
+        }
     </style>
 </head>
 <body>
 
     <!-- Header Section -->
     <div class="header-section mb-4">
+        <button type="button" class="theme-toggle" id="themeToggle" aria-label="Switch to dark mode" title="Toggle dark mode">
+            <i class="bi bi-moon-fill" id="themeIcon"></i>
+        </button>
         <div class="mid-wide-container text-center">
             <div class="d-flex justify-content-center align-items-center gap-2 mb-2">
                 
-                <!-- CUSTOM SHIELD & BOOK LOGO WITH ONE-TIME PUMP ANIMATION -->
-                <svg class="pulse-logo" width="40" height="46" viewBox="0 0 100 120" fill="none" xmlns="http://www.w3.org/2000/svg">
-                    <path d="M50 5 L90 20 V60 C90 90 50 115 50 115 C50 115 10 90 10 60 V20 Z" 
-                          stroke="#2563a6" stroke-width="7" fill="none" stroke-linejoin="round"/>
-                    <path d="M50 14 L82 26 V58 C82 82 50 103 50 103 C50 103 18 82 18 58 V26 Z" 
-                          stroke="#2563a6" stroke-width="4" fill="none" stroke-linejoin="round"/>
-                    <path d="M50 50 L30 42 V74 L50 82 V50 Z" 
-                          stroke="#dc3545" stroke-width="5" fill="none" stroke-linejoin="round"/>
-                    <path d="M50 50 L70 42 V74 L50 82 V50 Z" 
-                          stroke="#f4c542" stroke-width="5" fill="none" stroke-linejoin="round"/>
-                    <path d="M24 40 L30 42 V74 L24 72 Z" 
-                          stroke="#dc3545" stroke-width="4" fill="none" stroke-linejoin="round"/>
-                    <path d="M76 40 L70 42 V74 L76 72 Z" 
-                          stroke="#f4c542" stroke-width="4" fill="none" stroke-linejoin="round"/>
-                </svg>
-
-                <h3 class="fw-bold text-white mb-0 ms-1 fs-3" style="letter-spacing: 0.5px;">STUDY PULSE</h3>
-                <span class="badge bg-warning text-dark ms-2 px-2 py-1 shadow-sm">v1.0 Demo</span>
+                <img class="pulse-logo brand-logo" src="{% static 'core/school-logo.png' %}" alt="University of the Assumption school logo">
+                <h3 class="fw-bold text-white mb-0 ms-1 fs-3" style="letter-spacing: 0.5px;">UA STUDYPALSE</h3>
+                <span class="badge bg-danger text-white ms-2 px-2 py-1 shadow-sm">v1.0 Demo</span>
             </div>
             <p class="text-secondary small mb-3">Study Record Privacy & Encryption System</p>
 
-            <div class="d-flex justify-content-end mb-3">
-                <button type="button" class="theme-toggle" id="themeToggle" role="switch" aria-checked="true" aria-label="Night mode">
-                    <i class="bi bi-moon-stars-fill" aria-hidden="true"></i>
-                    <span id="themeLabel">Night mode</span>
-                </button>
-            </div>
-
             <!-- Red Navigation Bar -->
             <div class="red-navbar">
-                <button class="nav-pill-red active" data-view="home-view" onclick="showTab('home-view', this)"><i class="bi bi-house-door-fill"></i> Home Dashboard</button>
-                <button class="nav-pill-red" data-view="notes-view" onclick="showTab('notes-view', this)"><i class="bi bi-lock-fill"></i> Secure Notes</button>
-                <button class="nav-pill-red" data-view="tamper-view" onclick="showTab('tamper-view', this)"><i class="bi bi-pencil-fill"></i> Tamper Demo</button>
-                <button class="nav-pill-red" data-view="borrowing-view" onclick="showTab('borrowing-view', this)"><i class="bi bi-journal-bookmark-fill"></i> Borrowing</button>
-                <button class="nav-pill-red" data-view="json-view" onclick="showTab('json-view', this)"><i class="bi bi-file-earmark-text-fill"></i> JSON Data</button>
+                <button class="nav-pill-red {% if active_view == 'home-view' %}active{% endif %}" onclick="showTab('home-view', this)"><i class="bi bi-house-door-fill"></i> Home Dashboard</button>
+                <button class="nav-pill-red {% if active_view == 'notes-view' %}active{% endif %}" onclick="showTab('notes-view', this)"><i class="bi bi-lock-fill"></i> Secure Notes</button>
+                <button class="nav-pill-red {% if active_view == 'tamper-view' %}active{% endif %}" onclick="showTab('tamper-view', this)"><i class="bi bi-pencil-fill"></i> Tamper Demo</button>
+                <button class="nav-pill-red {% if active_view == 'borrowing-view' %}active{% endif %}" onclick="showTab('borrowing-view', this)"><i class="bi bi-journal-bookmark-fill"></i> Borrowing</button>
+                <button class="nav-pill-red" onclick="showTab('json-view', this)"><i class="bi bi-file-earmark-text-fill"></i> JSON Data</button>
+                {% if user.is_authenticated %}
+                <form class="auth-nav-form" method="post" action="{% url 'logout' %}">
+                    {% csrf_token %}
+                    <button class="nav-pill-red" type="submit"><i class="bi bi-box-arrow-right"></i> Log Out ({{ user.get_username }})</button>
+                </form>
+                {% else %}
+                <a class="nav-pill-red" href="{% url 'login' %}?next={{ request.get_full_path|urlencode }}"><i class="bi bi-box-arrow-in-right"></i> Log In</a>
+                {% endif %}
             </div>
         </div>
     </div>
 
     <!-- Main Container -->
-    <div class="mid-wide-container" id="main-content">
+    <div class="mid-wide-container">
         {% if msg %}
         <div class="alert {% if is_error %}alert-danger{% else %}alert-success{% endif %} alert-dismissible fade show mb-4 fs-6 shadow-lg" role="alert">
             <i class="bi {% if is_error %}bi-exclamation-triangle-fill{% else %}bi-check-circle-fill{% endif %} me-2"></i>
@@ -553,15 +712,21 @@
             <button type="button" class="btn-close btn-close-white" data-bs-dismiss="alert" aria-label="Close"></button>
         </div>
         {% endif %}
+        {% for message in messages %}
+        <div class="alert {% if message.tags == 'error' %}alert-danger{% else %}alert-success{% endif %} alert-dismissible fade show mb-4 fs-6 shadow-lg" role="alert">
+            {{ message }}
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+        {% endfor %}
 
         <!-- VIEW 1: HOME DASHBOARD -->
-        <div id="home-view" class="tab-view-panel active">
+        <div id="home-view" class="tab-view-panel {% if active_view == 'home-view' %}active{% endif %}">
             <div class="hero-section mb-4">
-                <h2 class="hero-title mb-3">
+                <h2 class="hero-title panel-heading mb-3">
                     Privacy-First Study Notes Protected by <span>AES-256-GCM Cryptography</span>
                 </h2>
                 <p class="text-secondary col-lg-10 mx-auto mb-4" style="font-size: 1.15rem; line-height: 1.6;">
-                    Study Pulse encrypts study notes before saving them locally. AES-GCM provides confidentiality and detects changes when a note is decrypted.
+                    UA STUDYPALSE uses AES-GCM authenticated encryption to protect note confidentiality and detect unauthorized changes during verification.
                 </p>
                 <div class="d-flex justify-content-center gap-3">
                     <button class="btn btn-action-equal btn-red-main" onclick="openSpecificTab('notes-view', 1)">
@@ -584,36 +749,46 @@
                 <div class="col-md-3">
                     <div class="stat-card">
                         <small class="text-secondary d-block font-monospace"><i class="bi bi-lock-fill me-1"></i> PROTECTED NOTES</small>
-                        <h4 class="fw-bold text-white mt-2 mb-1">{% if note_exists %}1 Saved{% else %}0 Saved{% endif %}</h4>
+                        <h4 class="fw-bold text-white mt-2 mb-1">{{ protected_note_count }} Saved</h4>
                         <small class="text-secondary">Zero plaintext stored on disk</small>
                     </div>
                 </div>
                 <div class="col-md-3">
                     <div class="stat-card">
                         <small class="text-secondary d-block font-monospace"><i class="bi bi-check-circle-fill me-1"></i> INTEGRITY STATUS</small>
-                        <h4 class="fw-bold text-white mt-2 mb-1">{{ integrity_status }}</h4>
-                        <small class="text-secondary"><span class="pulse-dot {% if integrity_status == 'Verified' %}pulse-green{% else %}pulse-red{% endif %}"></span>{% if integrity_status == 'Verified' %}Authentication tag valid{% else %}{{ integrity_status }}{% endif %}</small>
+                        {% if note_integrity_status == "verified" %}
+                        <h4 class="fw-bold text-white mt-2 mb-1">Verified</h4>
+                        <small class="text-success"><span class="pulse-dot pulse-green"></span>Saved note authentication passed</small>
+                        {% elif note_integrity_status == "invalid" %}
+                        <h4 class="fw-bold text-danger mt-2 mb-1">Verification Failed</h4>
+                        <small class="text-danger"><span class="pulse-dot pulse-red"></span>Saved note is damaged or its key is invalid</small>
+                        {% elif note_integrity_status == "unreadable" %}
+                        <h4 class="fw-bold text-warning mt-2 mb-1">Unable to Verify</h4>
+                        <small class="text-warning"><span class="pulse-dot pulse-red"></span>Saved note file is invalid or unreadable</small>
+                        {% else %}
+                        <h4 class="fw-bold text-white mt-2 mb-1">No Saved Note</h4>
+                        <small class="text-secondary">Encrypt a note to verify its integrity</small>
+                        {% endif %}
                     </div>
                 </div>
                 <div class="col-md-3">
                     <div class="stat-card">
                         <small class="text-secondary d-block font-monospace"><i class="bi bi-journal-bookmark-fill me-1"></i> BORROWED ITEMS</small>
-                        <h4 class="fw-bold text-info mt-2 mb-1">{{ active_borrow_count }} Active</h4>
-                        <small class="text-secondary">Borrowed items</small>
+                        <h4 class="fw-bold text-info mt-2 mb-1">{{ active_borrow_count }} Item(s)</h4>
+                        <small class="text-secondary">Currently borrowed</small>
                     </div>
                 </div>
             </div>
         </div>
 
         <!-- VIEW 2: SECURE NOTES -->
-        <div id="notes-view" class="tab-view-panel">
+        <div id="notes-view" class="tab-view-panel {% if active_view == 'notes-view' %}active{% endif %}">
             <div class="row g-4">
                 <div class="col-lg-7">
                     <div class="panel-card mb-4">
-                        <h4 class="fw-bold text-white mb-3"><i class="bi bi-shield-lock-fill text-danger me-2"></i>Encrypt & Decrypt Study Note Manager</h4>
+                        <h4 class="fw-bold text-white panel-heading mb-3"><i class="bi bi-shield-lock-fill text-danger me-2"></i>Encrypt & Decrypt Study Note Manager</h4>
                         <form method="POST">
                             {% csrf_token %}
-                            <input type="hidden" name="active_view" value="notes-view">
                             <div class="mb-3">
                                 <textarea name="study_note" class="form-control form-control-dark" rows="7" placeholder="Type private study notes (e.g., 'Review Chapter 3 before Friday exam. Focus on binary search trees.')"></textarea>
                             </div>
@@ -630,7 +805,7 @@
 
                         {% if result_note %}
                         <div class="mt-4 p-4 bg-dark border border-success rounded-3 shadow-sm">
-                            <strong class="text-secondary fs-6"><i class="bi bi-check-circle-fill me-2"></i> Recovered Plaintext:</strong>
+                            <strong class="text-success fs-6"><i class="bi bi-check-circle-fill me-2"></i> Recovered Plaintext:</strong>
                             <p class="mb-0 mt-2 text-white font-monospace fs-6">{{ result_note }}</p>
                         </div>
                         {% endif %}
@@ -639,33 +814,22 @@
 
                 <div class="col-lg-5">
                     <div class="panel-card mb-4">
-                        <h5 class="fw-bold text-white mb-3"><i class="bi bi-search me-2"></i>Search Encrypted Record</h5>
-                        <form method="POST" class="d-flex gap-2">
-                            {% csrf_token %}
-                            <input type="hidden" name="active_view" value="notes-view">
-                            <input type="search" name="keyword" value="{{ search_query }}" class="form-control form-control-dark" placeholder="Search note, item, student, or status" required>
-                            <button type="submit" name="action" value="search" class="btn btn-red-main" aria-label="Search"><i class="bi bi-search"></i></button>
-                        </form>
-                        {% if search_performed %}
-                        <div class="mt-3 small">
-                            {% if search_results %}
-                                {% for result in search_results %}<p class="mb-1 text-info">{{ result }}</p>{% endfor %}
-                            {% else %}<p class="mb-0 text-secondary">No matching notes or borrowing records.</p>{% endif %}
-                        </div>
-                        {% endif %}
+                        <h5 class="fw-bold text-white panel-heading mb-3"><i class="bi bi-search me-2"></i>Search Encrypted Record</h5>
+                        <input type="text" class="form-control form-control-dark mb-2" placeholder="Type keyword to search encrypted record...">
+                        <small class="text-secondary font-monospace">Search encrypted items...</small>
                     </div>
 
                     <div class="panel-card">
-                        <h5 class="fw-bold text-white mb-3"><i class="bi bi-bell-fill text-secondary me-2"></i>Local Notifications Log</h5>
+                        <h5 class="fw-bold text-white mb-3"><i class="bi bi-bell-fill text-warning me-2"></i>Local Notifications Log</h5>
                         <div class="terminal-box">
                             <div class="terminal-header">
                                 <span class="dot" style="background-color: #ff5f56;"></span>
                                 <span class="dot" style="background-color: #ffbd2e;"></span>
-                                <span class="dot" style="background-color: #27c93f;"></span>
+                                <span class="dot" style="background-color: #f5c400;"></span>
                                 <small class="text-secondary font-monospace ms-2" style="font-size: 0.75rem;">system_events.log</small>
                             </div>
-                            <div class="p-3 font-monospace text-info small">
-                                {% for notification in notifications %}<div class="mb-1">{{ notification }}</div>{% empty %}No notifications yet.{% endfor %}
+                            <div class="p-3 font-monospace system-log-message small">
+                                System initialized. Ready for encryption operations.
                             </div>
                         </div>
                     </div>
@@ -674,76 +838,106 @@
         </div>
 
         <!-- VIEW 3: TAMPER DEMO -->
-        <div id="tamper-view" class="tab-view-panel">
+        <div id="tamper-view" class="tab-view-panel {% if active_view == 'tamper-view' %}active{% endif %}">
             <div class="panel-card">
-                <h3 class="fw-bold text-secondary mb-3"><i class="bi bi-exclamation-triangle-fill me-2"></i>Built-in Ciphertext Tamper Demonstration</h3>
+                <h3 class="fw-bold text-warning mb-3"><i class="bi bi-exclamation-triangle-fill me-2"></i>Built-in Ciphertext Tamper Demonstration</h3>
                 <p class="text-secondary mb-4 fs-5" style="line-height: 1.6;">
-                    <strong>How AES-GCM Authentication Works:</strong> AES-GCM generates an Authentication Tag alongside ciphertext. If any bit is modified, decryption fails with an integrity error.
+                    <strong>How AES-GCM Authentication Works:</strong> AES-GCM generates an Authentication Tag alongside ciphertext. If any bit is modified, decryption fails with an integrity error. This two-step demo uses a temporary sample and never changes your saved note.
                 </p>
 
-                <form method="POST" class="d-flex gap-3 mb-4">
+                <form method="POST" class="d-flex flex-wrap gap-3 mb-4">
                     {% csrf_token %}
-                    <input type="hidden" name="active_view" value="tamper-view">
                     <button type="submit" name="action" value="tamper_test" class="btn btn-warning fw-bold text-dark py-3 px-4 fs-6 rounded-3 shadow">
                         <i class="bi bi-bug-fill me-2"></i> 1. Deliberately Flip Ciphertext Hex Bits
                     </button>
-                    <button type="submit" name="action" value="decrypt" class="btn btn-dark-outline py-3 px-4 fs-6 rounded-3">
+                    <button type="submit" name="action" value="decrypt_tampered" class="btn btn-dark-outline py-3 px-4 fs-6 rounded-3">
                         <i class="bi bi-shield-check me-2"></i> 2. Attempt Decryption on Tampered Data
                     </button>
                 </form>
 
-                {% if tamper_info %}
-                <div class="p-4 bg-dark border border-warning rounded-3 font-monospace text-secondary fs-6">
-                    {{ tamper_info }}
-                </div>
-                {% else %}
                 <div class="p-4 bg-dark border border-secondary rounded-3 font-monospace text-secondary fs-6">
-                    // Tamper Test Status Output: Ready to run tamper demonstration. (Ensure you encrypt a note first).
+                    // Run step 1 to create a temporary sample, then step 2 to verify AES-GCM rejects it. A saved note is not required.
                 </div>
-                {% endif %}
             </div>
         </div>
 
         <!-- VIEW 4: BORROWING SYSTEM -->
-        <div id="borrowing-view" class="tab-view-panel">
-            <div class="panel-card">
-                <h3 class="fw-bold text-white mb-4"><i class="bi bi-journal-bookmark-fill text-danger me-2"></i>Academic Borrowing & Resource System</h3>
-                <form method="POST" class="row g-3 mb-4">
+        <div id="borrowing-view" class="tab-view-panel {% if active_view == 'borrowing-view' %}active{% endif %}">
+            <div class="panel-card borrowing-panel">
+                <h3 class="borrowing-title"><i class="bi bi-journal-bookmark-fill" aria-hidden="true"></i>Academic Borrowing &amp; Resource System</h3>
+                <form method="post" action="{% url 'submit_borrow_request' %}" class="row g-3 align-items-end">
                     {% csrf_token %}
-                    <input type="hidden" name="active_view" value="borrowing-view">
-                    <input type="hidden" name="action" value="borrow">
                     <div class="col-md-5">
-                        <input type="text" name="item_name" class="form-control form-control-dark" placeholder="Resource item name" required>
+                        <input class="form-control borrowing-input" id="borrow-resource" name="resource_name" type="text" maxlength="200" placeholder="Resource item name" aria-label="Resource item name" required>
                     </div>
                     <div class="col-md-4">
-                        <input type="text" name="student_id" class="form-control form-control-dark" placeholder="Student ID" required>
+                        <input class="form-control borrowing-input" id="borrow-student-id" name="student_id" type="text" maxlength="50" placeholder="Student ID" aria-label="Student ID" autocomplete="off" required>
                     </div>
                     <div class="col-md-3">
-                        <button type="submit" class="btn btn-action-equal btn-red-main w-100 py-3">Submit Borrow Request</button>
+                        <button class="borrowing-submit" type="submit">Submit Borrow Request</button>
                     </div>
                 </form>
 
-                <h5 class="fw-bold text-white mb-3">Active Borrow Records</h5>
-                {% for record in borrow_records %}
-                <div class="p-3 bg-dark border border-secondary rounded-3 d-flex justify-content-between align-items-center gap-3 mb-2">
-                    <div>
-                        <h5 class="text-white mb-1">{{ record.item }}</h5>
-                        <div class="text-secondary small">Student: {{ record.student_id }} | Due: {{ record.due_date }} | ID: {{ record.id }}</div>
-                    </div>
-                    <div class="d-flex align-items-center gap-2">
-                        <span class="badge {% if record.status == 'borrowed' %}bg-warning text-dark{% else %}bg-success{% endif %} px-3 py-2">{{ record.status|title }}</span>
-                        {% if record.status == 'borrowed' %}
-                        <form method="POST">
-                            {% csrf_token %}
-                            <input type="hidden" name="active_view" value="borrowing-view">
-                            <input type="hidden" name="action" value="return">
-                            <input type="hidden" name="record_id" value="{{ record.id }}">
-                            <button type="submit" class="btn btn-sm btn-dark-outline" aria-label="Return {{ record.item }}">Return</button>
-                        </form>
-                        {% endif %}
-                    </div>
+                <h4 class="borrowing-records-title">Borrow Requests</h4>
+                {% if borrow_requests %}
+                <div class="table-responsive">
+                    <table class="table align-middle borrowing-table mb-0">
+                        <thead>
+                            <tr>
+                                <th scope="col">Resource item</th>
+                                <th scope="col">Student ID</th>
+                                <th scope="col">Requested</th>
+                                <th scope="col">Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for request_record in borrow_requests %}
+                            <tr>
+                                <td>{{ request_record.resource_name }}</td>
+                                <td>{{ request_record.student_id }}</td>
+                                <td>{{ request_record.requested_at|date:"M j, Y" }}</td>
+                                <td>{{ request_record.get_status_display }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
                 </div>
-                {% empty %}<p class="text-secondary">No borrowing records yet.</p>{% endfor %}
+                {% endif %}
+
+                {% if active_borrow_records %}
+                <h5 class="borrowing-records-title">Active Borrow Records</h5>
+                <div class="table-responsive">
+                    <table class="table align-middle borrowing-table mb-0">
+                        <thead>
+                            <tr>
+                                <th scope="col">Book</th>
+                                <th scope="col">Borrowed</th>
+                                <th scope="col">Due</th>
+                                <th scope="col" class="text-end">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for record in active_borrow_records %}
+                            <tr>
+                                <td>{{ record.book.title }}</td>
+                                <td>{{ record.borrow_date|date:"M j, Y" }}</td>
+                                <td>{{ record.due_date|date:"M j, Y" }}</td>
+                                <td class="text-end">
+                                    <form method="post" action="{% url 'return_book' record.id %}">
+                                        {% csrf_token %}
+                                        <button class="btn btn-dark-outline py-2 px-3" type="submit">Return</button>
+                                    </form>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% endif %}
+
+                {% if not borrow_requests and not active_borrow_records %}
+                <p class="borrowing-empty">No borrowing records yet.</p>
+                {% endif %}
             </div>
         </div>
 
@@ -757,7 +951,7 @@
                     <div class="terminal-header">
                         <span class="dot" style="background-color: #ff5f56;"></span>
                         <span class="dot" style="background-color: #ffbd2e;"></span>
-                        <span class="dot" style="background-color: #27c93f;"></span>
+                        <span class="dot" style="background-color: #f5c400;"></span>
                         <small class="text-secondary font-monospace ms-2" style="font-size: 0.75rem;">encrypted_study_note.json</small>
                     </div>
                     <pre>{% if json_display %}{{ json_display }}{% else %}{
@@ -771,24 +965,26 @@
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
     <script>
-        const themeToggle = document.getElementById("themeToggle");
-        const themeLabel = document.getElementById("themeLabel");
-        const themeIcon = themeToggle.querySelector("i");
+        function applyTheme(theme) {
+            const isDark = theme === 'dark';
+            document.body.classList.toggle('dark-mode', isDark);
 
-        function setTheme(theme) {
-            document.documentElement.dataset.theme = theme;
-            localStorage.setItem("studyPulseTheme", theme);
-            themeToggle.setAttribute("aria-checked", String(theme === "dark"));
-            themeToggle.setAttribute("aria-label", theme === "dark" ? "Night mode" : "Light mode");
-            themeLabel.textContent = theme === "dark" ? "Night mode" : "Light mode";
-            themeIcon.className = theme === "dark" ? "bi bi-moon-stars-fill" : "bi bi-sun-fill";
+            const toggle = document.getElementById('themeToggle');
+            const icon = document.getElementById('themeIcon');
+            if (toggle && icon) {
+                toggle.setAttribute('aria-label', isDark ? 'Switch to light mode' : 'Switch to dark mode');
+                toggle.title = isDark ? 'Switch to light mode' : 'Switch to dark mode';
+                icon.className = isDark ? 'bi bi-sun-fill' : 'bi bi-moon-fill';
+            }
         }
 
-        setTheme(document.documentElement.dataset.theme);
+        const savedTheme = localStorage.getItem('ua-studypalse-theme');
+        applyTheme(savedTheme === 'dark' ? 'dark' : 'light');
 
-        themeToggle.addEventListener("click", () => {
-            const nextTheme = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
-            setTheme(nextTheme);
+        document.getElementById('themeToggle').addEventListener('click', function () {
+            const nextTheme = document.body.classList.contains('dark-mode') ? 'light' : 'dark';
+            localStorage.setItem('ua-studypalse-theme', nextTheme);
+            applyTheme(nextTheme);
         });
 
         function showTab(viewId, buttonEl) {
@@ -808,11 +1004,6 @@
             if (navButtons[btnIndex]) {
                 showTab(viewId, navButtons[btnIndex]);
             }
-        }
-
-        const activeViewButton = document.querySelector('.nav-pill-red[data-view="{{ active_view|escapejs }}"]');
-        if (activeViewButton) {
-            showTab("{{ active_view|escapejs }}", activeViewButton);
         }
     </script>
 </body>

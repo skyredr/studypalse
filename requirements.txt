@@ -1,2 +1,0 @@
-Django==5.2.19
-cryptography==50.0.2

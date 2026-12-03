@@ -1,3 +1,6 @@
 [
-  "2026-11-12T20:28+08:00: Study note decrypted and integrity verified."
+  "Tamper Test: AES-GCM tag correctly rejected bad data.",
+  "Tamper Test: AES-GCM tag correctly rejected bad data.",
+  "Decrypt: Verified authentication tag successfully.",
+  "Encrypt: Saved study note using AES-256-GCM."
 ]

@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+{% load static %}
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sign Up | UA STUDYPALSE</title>
+    <link rel="icon" type="image/png" href="{% static 'core/school-logo.png' %}">
+    <style>
+        :root {
+            color-scheme: light;
+            font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+            color: #17243a;
+            background: #103f78;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            min-height: 100vh;
+            margin: 0;
+            padding: 24px;
+            display: grid;
+            place-items: center;
+            background: linear-gradient(145deg, #092f5c, #103f78);
+        }
+
+        .signup-card {
+            width: min(100%, 430px);
+            padding: 38px;
+            background: #fff;
+            border: 1px solid #dce9f7;
+            border-top: 5px solid #f5c400;
+            border-radius: 14px;
+            box-shadow: 0 16px 40px rgba(0, 0, 0, 0.2);
+            text-align: center;
+        }
+
+        .school-logo {
+            width: 58px;
+            height: 58px;
+            object-fit: contain;
+            margin-bottom: 12px;
+        }
+
+        h1 {
+            margin: 0 0 8px;
+            font-size: 1.5rem;
+        }
+
+        .description {
+            margin: 0 0 24px;
+            color: #5d6b7d;
+            line-height: 1.5;
+        }
+
+        .login-link:focus-visible {
+            outline: 3px solid #f5c400;
+            outline-offset: 3px;
+        }
+
+        .domain-note {
+            margin: 14px 0 0;
+            color: #5d6b7d;
+            font-size: 0.88rem;
+            line-height: 1.5;
+        }
+
+        .signup-form {
+            margin-top: 20px;
+            text-align: left;
+        }
+
+        .signup-form label {
+            display: block;
+            margin: 12px 0 6px;
+            font-size: 0.9rem;
+            font-weight: 650;
+        }
+
+        .signup-form input {
+            width: 100%;
+            min-height: 44px;
+            padding: 10px 12px;
+            border: 1px solid #d5deeb;
+            border-radius: 5px;
+            font: inherit;
+        }
+
+        .signup-form input:focus {
+            outline: 3px solid rgba(16, 63, 120, 0.15);
+            border-color: #103f78;
+        }
+
+        .signup-form button {
+            width: 100%;
+            min-height: 48px;
+            margin-top: 18px;
+            border: 0;
+            border-radius: 5px;
+            color: #fff;
+            background: #c8102e;
+            font: inherit;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        .signup-form button:hover {
+            background: #a90d27;
+        }
+
+        .form-errors {
+            margin: 5px 0 0;
+            padding-left: 18px;
+            color: #c8102e;
+            font-size: 0.85rem;
+        }
+
+        .login-link {
+            display: inline-block;
+            margin-top: 26px;
+            color: #103f78;
+            font-size: 0.92rem;
+            text-decoration: none;
+        }
+
+        .login-link:hover {
+            text-decoration: underline;
+        }
+
+        @media (max-width: 480px) {
+            .signup-card {
+                padding: 28px 22px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <main class="signup-card">
+        <img class="school-logo" src="{% static 'core/school-logo.png' %}" alt="University of the Assumption logo">
+        <h1>Sign up for UA STUDYPALSE</h1>
+        <p class="description">Create your account with your University of the Assumption email address.</p>
+        <p class="domain-note">Sign-up is available to students with an <strong>@ua.edu.ph</strong> email address.</p>
+
+        <form class="signup-form" method="post">
+            {% csrf_token %}
+            {% for field in form %}
+            <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+            {{ field }}
+            {% if field.errors %}
+            <ul class="form-errors">
+                {% for error in field.errors %}<li>{{ error }}</li>{% endfor %}
+            </ul>
+            {% endif %}
+            {% endfor %}
+            {% if form.non_field_errors %}
+            <ul class="form-errors">
+                {% for error in form.non_field_errors %}<li>{{ error }}</li>{% endfor %}
+            </ul>
+            {% endif %}
+            <button type="submit">Get started</button>
+        </form>
+
+        <a class="login-link" href="{% url 'login' %}">Already have an account? Log in</a>
+    </main>
+</body>
+</html>

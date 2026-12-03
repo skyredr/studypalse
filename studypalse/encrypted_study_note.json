@@ -1,4 +1,5 @@
 {
-  "nonce": "bf2006820b8a8217c7fcbd11",
-  "ciphertext": "564bd616d886dd168e0e18f34cc6c1c86c3954d25a96ccddfde6b7a6891053f319e329ef50848f146e"
+  "algorithm": "AES-256-GCM",
+  "nonce": "49641c35fd53cfbb56f7fb56",
+  "ciphertext": "2e8b88ccc96042c3a6f05955343d6c03fafa7b2863f2cf8b8f2ed7a73ab9"
 }

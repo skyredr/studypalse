@@ -1,2 +1,4 @@
-Django==5.2.19
-cryptography==50.0.2
+Django==5.2.20
+cryptography==51.0.0
+django-allauth==65.23.0
+requests>=2.31,<3
