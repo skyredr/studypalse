@@ -133,6 +133,28 @@ class BrandingAndThemeTests(TestCase):
             self.assertTrue(data_file.is_file())
             self.assertContains(response, "Successfully encrypted and saved note")
 
+    def test_secure_note_search_reports_match_and_no_match(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            key_file = Path(temp_dir) / "study_pulse.key"
+            data_file = Path(temp_dir) / "encrypted_study_note.json"
+            with patch("core.views.KEY_FILE", key_file), patch("core.views.DATA_FILE", data_file):
+                self.client.post(
+                    reverse("index"),
+                    {"action": "encrypt", "study_note": "Chapter 3 reviewer: binary trees"},
+                )
+                matched = self.client.post(
+                    reverse("index"),
+                    {"action": "search", "search_query": "chapter 3 reviewer"},
+                )
+                unmatched = self.client.post(
+                    reverse("index"),
+                    {"action": "search", "search_query": "calculus"},
+                )
+
+            self.assertEqual(matched.context["active_view"], "notes-view")
+            self.assertContains(matched, "Match found in the saved encrypted note.")
+            self.assertContains(unmatched, "No match found in the saved encrypted note.")
+
     def test_tamper_demo_works_even_when_saved_note_is_corrupted(self):
         with tempfile.TemporaryDirectory() as temp_dir:
             key_file = Path(temp_dir) / "study_pulse.key"

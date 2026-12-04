@@ -99,6 +99,9 @@ def index(request):
     msg = None
     is_error = False
     result_note = None
+    search_msg = None
+    search_is_error = False
+    search_query = ""
     valid_views = {"home-view", "notes-view", "tamper-view", "borrowing-view", "json-view"}
     requested_view = request.GET.get("tab", "home-view")
     active_view = requested_view if requested_view in valid_views else "home-view"
@@ -109,7 +112,7 @@ def index(request):
         action = request.POST.get("action")
         if action in {"tamper_test", "decrypt_tampered"}:
             active_view = "tamper-view"
-        elif action in {"encrypt", "decrypt"}:
+        elif action in {"encrypt", "decrypt", "search"}:
             active_view = "notes-view"
 
         # 1. ENCRYPT ACTION
@@ -148,6 +151,28 @@ def index(request):
             else:
                 msg = "Decryption error: the encrypted note file is invalid or unreadable."
                 is_error = True
+
+        elif action == "search":
+            search_query = request.POST.get("search_query", "").strip()
+            if not search_query:
+                search_msg = "Enter a search term."
+                search_is_error = True
+            else:
+                note_status, recovered, _ = inspect_saved_note(key)
+                if note_status == "verified":
+                    if search_query.casefold() in recovered.casefold():
+                        search_msg = "Match found in the saved encrypted note."
+                    else:
+                        search_msg = "No match found in the saved encrypted note."
+                elif note_status == "missing":
+                    search_msg = "No encrypted note file found."
+                    search_is_error = True
+                elif note_status == "invalid":
+                    search_msg = "The saved note failed its integrity check."
+                    search_is_error = True
+                else:
+                    search_msg = "The encrypted note file is invalid or unreadable."
+                    search_is_error = True
 
         # 3. TAMPER DEMO ACTION
         elif action == "tamper_test":
@@ -205,6 +230,9 @@ def index(request):
         "msg": msg,
         "is_error": is_error,
         "result_note": result_note,
+        "search_msg": search_msg,
+        "search_is_error": search_is_error,
+        "search_query": search_query,
         "json_display": json_display,
         "note_integrity_status": note_integrity_status,
         "active_view": active_view,
