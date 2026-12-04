@@ -22,8 +22,8 @@ from .forms import (
 )
 from .models import Book, BorrowRecord, BorrowRequest
 
-KEY_FILE = settings.BASE_DIR / "study_pulse.key"
-DATA_FILE = settings.BASE_DIR / "encrypted_study_note.json"
+KEY_FILE = settings.STUDY_PULSE_STORAGE_DIR / "study_pulse.key"
+DATA_FILE = settings.STUDY_PULSE_STORAGE_DIR / "encrypted_study_note.json"
 BORROW_PERIOD_DAYS = 14
 
 
@@ -53,6 +53,7 @@ def signup(request):
 def get_or_create_key():
     if KEY_FILE.exists():
         return KEY_FILE.read_bytes()
+    KEY_FILE.parent.mkdir(parents=True, exist_ok=True)
     key = AESGCM.generate_key(bit_length=256)
     KEY_FILE.write_bytes(key)
     return key
@@ -125,6 +126,7 @@ def index(request):
                     "ciphertext": ciphertext.hex()
                 }
                 request.session.pop("tampered_note_record", None)
+                DATA_FILE.parent.mkdir(parents=True, exist_ok=True)
                 DATA_FILE.write_text(json.dumps(record, indent=2), encoding="utf-8")
                 msg = "Successfully encrypted and saved note using AES-256-GCM!"
             else:

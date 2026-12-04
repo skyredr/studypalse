@@ -117,6 +117,22 @@ class BrandingAndThemeTests(TestCase):
                 )
                 self.assertContains(response, "Test note remains safe")
 
+    def test_secure_note_creates_missing_storage_directory(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            storage_dir = Path(temp_dir) / "not-created-yet"
+            key_file = storage_dir / "study_pulse.key"
+            data_file = storage_dir / "encrypted_study_note.json"
+            with patch("core.views.KEY_FILE", key_file), patch("core.views.DATA_FILE", data_file):
+                response = self.client.post(
+                    reverse("index"),
+                    {"action": "encrypt", "study_note": "Vercel storage regression"},
+                )
+
+            self.assertEqual(response.status_code, 200)
+            self.assertTrue(key_file.is_file())
+            self.assertTrue(data_file.is_file())
+            self.assertContains(response, "Successfully encrypted and saved note")
+
     def test_tamper_demo_works_even_when_saved_note_is_corrupted(self):
         with tempfile.TemporaryDirectory() as temp_dir:
             key_file = Path(temp_dir) / "study_pulse.key"
