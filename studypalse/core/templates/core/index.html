@@ -843,6 +843,127 @@
                     </div>
                 </div>
             </div>
+
+            <section class="panel-card mt-2" aria-labelledby="encrypted-note-library-title">
+                <h4 id="encrypted-note-library-title" class="fw-bold text-white panel-heading mb-3">
+                    <i class="bi bi-journal-lock me-2"></i>Encrypted Note Library
+                </h4>
+
+                <form method="POST" class="mb-4">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="save_study_note">
+                    <div class="row g-2">
+                        <div class="col-md-4">
+                            <input class="form-control form-control-dark" name="note_title" maxlength="200" placeholder="Note title" aria-label="Note title" required>
+                        </div>
+                        <div class="col-md-8">
+                            <textarea class="form-control form-control-dark" name="note_content" rows="3" placeholder="Write your study note" aria-label="Study note content" required></textarea>
+                        </div>
+                        <div class="col-12 d-flex flex-wrap align-items-center justify-content-between gap-2">
+                            <label class="text-secondary d-inline-flex align-items-center gap-2">
+                                <input class="form-check-input m-0" type="checkbox" name="is_shareable">
+                                Make available for borrowing
+                            </label>
+                            <button class="btn btn-action-equal btn-red-main py-2 px-3" type="submit">
+                                <i class="bi bi-lock-fill me-2" aria-hidden="true"></i>Encrypt &amp; Save Note
+                            </button>
+                        </div>
+                    </div>
+                </form>
+
+                <form method="POST" class="row g-2 mb-3">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="search_study_notes">
+                    <div class="col-md-9">
+                        <input class="form-control form-control-dark" type="search" name="study_note_search" value="{{ study_note_search_query }}" placeholder="Search your and borrowed notes" aria-label="Search your and borrowed notes">
+                    </div>
+                    <div class="col-md-3">
+                        <button class="btn btn-action-equal btn-emerald-main w-100 py-2" type="submit">
+                            <i class="bi bi-search me-2" aria-hidden="true"></i>Search Notes
+                        </button>
+                    </div>
+                </form>
+                {% if study_note_search_msg %}
+                <p class="text-secondary small" role="status">{{ study_note_search_msg }}</p>
+                {% endif %}
+
+                {% if tampered_study_notes %}
+                <div class="alert alert-danger" role="alert">
+                    <strong>Integrity warning:</strong> Note content is hidden because its ciphertext failed authentication.
+                    {% for damaged in tampered_study_notes %}
+                    {% if damaged.can_restore %}
+                    <form method="POST" class="mt-2">
+                        {% csrf_token %}
+                        <input type="hidden" name="action" value="restore_study_note">
+                        <input type="hidden" name="study_note_id" value="{{ damaged.note.pk }}">
+                        <button class="btn btn-sm btn-outline-danger" type="submit">
+                            <i class="bi bi-arrow-counterclockwise me-1" aria-hidden="true"></i>Restore First Valid Ciphertext
+                        </button>
+                    </form>
+                    {% endif %}
+                    {% endfor %}
+                </div>
+                {% endif %}
+
+                {% if study_note_cards %}
+                <h5 class="fw-bold text-white mt-4 mb-2">Your Notes</h5>
+                {% for card in study_note_cards %}
+                <article class="py-3 border-bottom border-secondary">
+                    <div class="d-flex flex-wrap justify-content-between align-items-start gap-2">
+                        <div class="flex-grow-1">
+                            <h6 class="fw-bold text-white mb-1">{{ card.title }}</h6>
+                            <p class="text-white font-monospace mb-2" style="white-space: pre-wrap;">{{ card.content }}</p>
+                            {% if card.is_owner %}
+                            <small class="text-secondary">Your encrypted note{% if card.note.is_shareable %} · Available to borrow{% endif %}{% if card.note.borrower %} · Borrowed by {{ card.note.borrower.username }}{% endif %}</small>
+                            {% else %}
+                            <small class="text-secondary">Borrowed from {{ card.note.owner.username }}</small>
+                            {% endif %}
+                        </div>
+                        {% if not card.is_owner %}
+                        <form method="POST">
+                            {% csrf_token %}
+                            <input type="hidden" name="action" value="return_study_note">
+                            <input type="hidden" name="study_note_id" value="{{ card.note.pk }}">
+                            <button class="btn btn-dark-outline py-2 px-3" type="submit">
+                                <i class="bi bi-arrow-return-left me-1" aria-hidden="true"></i>Return
+                            </button>
+                        </form>
+                        {% endif %}
+                    </div>
+                </article>
+                {% endfor %}
+                {% elif not tampered_study_notes and study_note_search_query %}
+                <p class="text-secondary">No matching accessible notes.</p>
+                {% endif %}
+
+                {% if unavailable_shared_notes %}
+                <p class="text-warning small mt-3" role="status">A shared note is unavailable because its integrity check failed.</p>
+                {% endif %}
+                {% if available_study_notes %}
+                <h5 class="fw-bold text-white mt-4 mb-2">Available to Borrow</h5>
+                {% for card in available_study_notes %}
+                <article class="py-3 border-bottom border-secondary">
+                    <div class="d-flex flex-wrap justify-content-between align-items-start gap-2">
+                        <div class="flex-grow-1">
+                            <h6 class="fw-bold text-white mb-1">{{ card.title }}</h6>
+                            <p class="text-white font-monospace mb-1" style="white-space: pre-wrap;">{{ card.content }}</p>
+                            <small class="text-secondary">Shared by {{ card.note.owner.username }}</small>
+                        </div>
+                        <form method="POST">
+                            {% csrf_token %}
+                            <input type="hidden" name="action" value="borrow_study_note">
+                            <input type="hidden" name="study_note_id" value="{{ card.note.pk }}">
+                            <button class="btn btn-action-equal btn-emerald-main py-2 px-3" type="submit">
+                                <i class="bi bi-download me-1" aria-hidden="true"></i>Borrow
+                            </button>
+                        </form>
+                    </div>
+                </article>
+                {% endfor %}
+                {% elif not study_note_search_query %}
+                <p class="text-secondary mt-4 mb-0">No notes are currently available to borrow.</p>
+                {% endif %}
+            </section>
         </div>
 
         <!-- VIEW 3: TAMPER DEMO -->

@@ -16,7 +16,7 @@ from cryptography.exceptions import InvalidTag
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 
 from .adapters import UniversityAccountAdapter, UniversitySocialAccountAdapter
-from .models import Book, BorrowRecord, BorrowRequest
+from .models import Book, BorrowRecord, BorrowRequest, StudyNote
 from .views import create_tampered_demo_record
 
 
@@ -557,6 +557,122 @@ class AuthenticationAndBorrowingTests(TestCase):
         self.assertTrue(record.returned)
         self.assertIsNotNone(record.returned_at)
         self.assertEqual(self.book.available_copies, 2)
+
+
+class StudyNoteLoanTests(TestCase):
+    def setUp(self):
+        self.owner = get_user_model().objects.create_user(
+            username="note-owner",
+            password="test-password-123",
+        )
+        self.borrower = get_user_model().objects.create_user(
+            username="note-borrower",
+            password="test-password-456",
+        )
+        self.key = AESGCM.generate_key(bit_length=256)
+
+    def test_encrypted_note_can_be_borrowed_searched_and_returned(self):
+        with patch("core.views.get_or_create_key", return_value=self.key):
+            self.client.force_login(self.owner)
+            response = self.client.post(
+                reverse("index"),
+                {
+                    "action": "save_study_note",
+                    "note_title": "Chapter 3 reviewer",
+                    "note_content": "Binary trees and traversal practice",
+                    "is_shareable": "on",
+                },
+                follow=True,
+            )
+
+            note = StudyNote.objects.get(owner=self.owner)
+            self.assertEqual(note.ciphertext, note.original_ciphertext)
+            self.assertNotIn("Chapter 3 reviewer", note.ciphertext)
+            self.assertNotIn("Binary trees", note.ciphertext)
+            self.assertContains(response, "Chapter 3 reviewer")
+
+            self.client.force_login(self.borrower)
+            available_response = self.client.get("/?tab=notes-view")
+            self.assertContains(available_response, "Chapter 3 reviewer")
+            self.assertContains(available_response, "Borrow")
+
+            borrowed_response = self.client.post(
+                reverse("index"),
+                {"action": "borrow_study_note", "study_note_id": note.pk},
+                follow=True,
+            )
+            note.refresh_from_db()
+            self.assertEqual(note.borrower, self.borrower)
+            self.assertIsNotNone(note.borrowed_at)
+            self.assertContains(borrowed_response, "Binary trees and traversal practice")
+
+            search_response = self.client.post(
+                reverse("index"),
+                {
+                    "action": "search_study_notes",
+                    "study_note_search": "TRAVERSAL",
+                },
+            )
+            self.assertContains(search_response, "Chapter 3 reviewer")
+            self.assertContains(search_response, "1 matching accessible note(s)")
+
+            returned_response = self.client.post(
+                reverse("index"),
+                {"action": "return_study_note", "study_note_id": note.pk},
+                follow=True,
+            )
+            note.refresh_from_db()
+            self.assertIsNone(note.borrower)
+            self.assertIsNone(note.borrowed_at)
+            self.assertIsNotNone(note.returned_at)
+            self.assertContains(returned_response, "Chapter 3 reviewer")
+            self.assertContains(returned_response, "Available to Borrow")
+
+    def test_tampered_note_is_hidden_until_original_ciphertext_is_restored(self):
+        with patch("core.views.get_or_create_key", return_value=self.key):
+            self.client.force_login(self.owner)
+            self.client.post(
+                reverse("index"),
+                {
+                    "action": "save_study_note",
+                    "note_title": "Protected note title",
+                    "note_content": "Protected private content",
+                    "is_shareable": "on",
+                },
+            )
+            note = StudyNote.objects.get(owner=self.owner)
+            original_ciphertext = note.original_ciphertext
+            damaged_record = json.loads(note.ciphertext)
+            damaged_bytes = bytearray.fromhex(damaged_record["ciphertext"])
+            damaged_bytes[0] ^= 0x01
+            damaged_record["ciphertext"] = damaged_bytes.hex()
+            note.ciphertext = json.dumps(damaged_record)
+            note.save(update_fields=["ciphertext"])
+            note.refresh_from_db()
+            self.assertEqual(note.original_ciphertext, original_ciphertext)
+
+            owner_response = self.client.get("/?tab=notes-view")
+            self.assertContains(owner_response, "Integrity warning")
+            self.assertNotContains(owner_response, "Protected note title")
+            self.assertNotContains(owner_response, "Protected private content")
+            self.assertContains(owner_response, "Restore First Valid Ciphertext")
+
+            self.client.force_login(self.borrower)
+            borrower_response = self.client.get("/?tab=notes-view")
+            self.assertNotContains(borrower_response, "Protected note title")
+            self.assertNotContains(borrower_response, "Protected private content")
+            self.assertContains(borrower_response, "shared note is unavailable")
+
+            self.client.force_login(self.owner)
+            restored_response = self.client.post(
+                reverse("index"),
+                {"action": "restore_study_note", "study_note_id": note.pk},
+                follow=True,
+            )
+            note.refresh_from_db()
+            self.assertEqual(note.ciphertext, original_ciphertext)
+            self.assertContains(restored_response, "Protected note title")
+            self.assertContains(restored_response, "Protected private content")
 
 
 class GoogleAccountRestrictionTests(TestCase):

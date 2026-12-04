@@ -95,3 +95,38 @@ class BorrowRequest(models.Model):
 
     def __str__(self):
         return f"{self.resource_name} requested by {self.student_id} ({self.get_status_display()})"
+
+
+class StudyNote(models.Model):
+    owner = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.PROTECT,
+        related_name="owned_study_notes",
+    )
+    borrower = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.PROTECT,
+        related_name="borrowed_study_notes",
+        null=True,
+        blank=True,
+    )
+    ciphertext = models.TextField()
+    original_ciphertext = models.TextField()
+    is_shareable = models.BooleanField(default=False)
+    created_at = models.DateTimeField(default=timezone.now)
+    updated_at = models.DateTimeField(auto_now=True)
+    borrowed_at = models.DateTimeField(null=True, blank=True)
+    returned_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["-updated_at", "-pk"]
+
+    def save(self, *args, **kwargs):
+        if self.pk:
+            self.original_ciphertext = type(self).objects.values_list(
+                "original_ciphertext", flat=True
+            ).get(pk=self.pk)
+        super().save(*args, **kwargs)
+
+    def __str__(self):
+        return f"Encrypted study note #{self.pk}"
