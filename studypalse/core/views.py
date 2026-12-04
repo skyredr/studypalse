@@ -8,23 +8,22 @@ from django.conf import settings
 from django.contrib.auth import views as auth_views
 from django.contrib.auth import login as auth_login
 from django.db import IntegrityError, transaction
-from django.db.models import F, Q
+from django.db.models import F
 from django.shortcuts import redirect, render
 from django.urls import reverse
 from django.utils import timezone
 from cryptography.exceptions import InvalidTag
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
-from study_pulse_crypto import decrypt_note_payload, encrypt_note_payload
 
 from .forms import (
     BorrowRequestForm,
     UniversityEmailSignupForm,
     UsernameOrUniversityEmailAuthenticationForm,
 )
-from .models import Book, BorrowRecord, BorrowRequest, StudyNote
+from .models import Book, BorrowRecord, BorrowRequest
 
-KEY_FILE = settings.STUDY_PULSE_STORAGE_DIR / "study_pulse.key"
-DATA_FILE = settings.STUDY_PULSE_STORAGE_DIR / "encrypted_study_note.json"
+KEY_FILE = settings.BASE_DIR / "study_pulse.key"
+DATA_FILE = settings.BASE_DIR / "encrypted_study_note.json"
 BORROW_PERIOD_DAYS = 14
 
 
@@ -54,7 +53,6 @@ def signup(request):
 def get_or_create_key():
     if KEY_FILE.exists():
         return KEY_FILE.read_bytes()
-    KEY_FILE.parent.mkdir(parents=True, exist_ok=True)
     key = AESGCM.generate_key(bit_length=256)
     KEY_FILE.write_bytes(key)
     return key
@@ -95,82 +93,11 @@ def inspect_saved_note(key):
     return "verified", plaintext, raw_record
 
 
-def build_study_note_context(user, key, search_query=""):
-    normalized_query = search_query.casefold()
-    visible_notes = []
-    tampered_notes = []
-    available_notes = []
-    unavailable_shared_notes = False
-
-    owned_or_borrowed = (
-        StudyNote.objects.filter(Q(owner=user) | Q(borrower=user))
-        .select_related("owner", "borrower")
-        .order_by("-updated_at", "-pk")
-    )
-    for note in owned_or_borrowed:
-        is_owner = note.owner_id == user.pk
-        try:
-            payload = decrypt_note_payload(note.ciphertext, key)
-            title = payload["title"]
-            content = payload["content"]
-            if not isinstance(title, str) or not isinstance(content, str):
-                raise ValueError("Invalid encrypted note fields")
-        except (InvalidTag, KeyError, TypeError, ValueError, UnicodeDecodeError):
-            tampered_notes.append({"note": note, "can_restore": is_owner})
-            continue
-
-        if normalized_query and normalized_query not in f"{title}\n{content}".casefold():
-            continue
-        visible_notes.append(
-            {
-                "note": note,
-                "title": title,
-                "content": content,
-                "is_owner": is_owner,
-            }
-        )
-
-    borrowable = (
-        StudyNote.objects.filter(
-            is_shareable=True,
-            borrower__isnull=True,
-        )
-        .exclude(owner=user)
-        .select_related("owner")
-        .order_by("-updated_at", "-pk")
-    )
-    for note in borrowable:
-        try:
-            payload = decrypt_note_payload(note.ciphertext, key)
-            title = payload["title"]
-            content = payload["content"]
-            if not isinstance(title, str) or not isinstance(content, str):
-                raise ValueError("Invalid encrypted note fields")
-        except (InvalidTag, KeyError, TypeError, ValueError, UnicodeDecodeError):
-            unavailable_shared_notes = True
-            continue
-
-        if normalized_query and normalized_query not in f"{title}\n{content}".casefold():
-            continue
-        available_notes.append({"note": note, "title": title, "content": content})
-
-    return {
-        "study_note_cards": visible_notes,
-        "tampered_study_notes": tampered_notes,
-        "available_study_notes": available_notes,
-        "unavailable_shared_notes": unavailable_shared_notes,
-    }
-
-
 @login_required
 def index(request):
     msg = None
     is_error = False
     result_note = None
-    search_msg = None
-    search_is_error = False
-    search_query = ""
-    study_note_search_query = ""
     valid_views = {"home-view", "notes-view", "tamper-view", "borrowing-view", "json-view"}
     requested_view = request.GET.get("tab", "home-view")
     active_view = requested_view if requested_view in valid_views else "home-view"
@@ -181,16 +108,7 @@ def index(request):
         action = request.POST.get("action")
         if action in {"tamper_test", "decrypt_tampered"}:
             active_view = "tamper-view"
-        elif action in {
-            "encrypt",
-            "decrypt",
-            "search",
-            "save_study_note",
-            "search_study_notes",
-            "borrow_study_note",
-            "return_study_note",
-            "restore_study_note",
-        }:
+        elif action in {"encrypt", "decrypt"}:
             active_view = "notes-view"
 
         # 1. ENCRYPT ACTION
@@ -207,7 +125,6 @@ def index(request):
                     "ciphertext": ciphertext.hex()
                 }
                 request.session.pop("tampered_note_record", None)
-                DATA_FILE.parent.mkdir(parents=True, exist_ok=True)
                 DATA_FILE.write_text(json.dumps(record, indent=2), encoding="utf-8")
                 msg = "Successfully encrypted and saved note using AES-256-GCM!"
             else:
@@ -229,109 +146,6 @@ def index(request):
             else:
                 msg = "Decryption error: the encrypted note file is invalid or unreadable."
                 is_error = True
-
-        elif action == "search":
-            search_query = request.POST.get("search_query", "").strip()
-            if not search_query:
-                search_msg = "Enter a search term."
-                search_is_error = True
-            else:
-                note_status, recovered, _ = inspect_saved_note(key)
-                if note_status == "verified":
-                    if search_query.casefold() in recovered.casefold():
-                        search_msg = "Match found in the saved encrypted note."
-                    else:
-                        search_msg = "No match found in the saved encrypted note."
-                elif note_status == "missing":
-                    search_msg = "No encrypted note file found."
-                    search_is_error = True
-                elif note_status == "invalid":
-                    search_msg = "The saved note failed its integrity check."
-                    search_is_error = True
-                else:
-                    search_msg = "The encrypted note file is invalid or unreadable."
-                    search_is_error = True
-
-        elif action == "save_study_note":
-            title = request.POST.get("note_title", "").strip()
-            content = request.POST.get("note_content", "").strip()
-            if not title or not content:
-                messages.error(request, "Enter both a title and note content.")
-            else:
-                encrypted_record = encrypt_note_payload(
-                    {"title": title, "content": content},
-                    key,
-                )
-                serialized_record = json.dumps(encrypted_record, separators=(",", ":"))
-                StudyNote.objects.create(
-                    owner=request.user,
-                    ciphertext=serialized_record,
-                    original_ciphertext=serialized_record,
-                    is_shareable=request.POST.get("is_shareable") == "on",
-                )
-                messages.success(request, "Encrypted study note saved.")
-            return redirect(f"{reverse('index')}?tab=notes-view")
-
-        elif action == "search_study_notes":
-            study_note_search_query = request.POST.get("study_note_search", "").strip()
-
-        elif action == "borrow_study_note":
-            try:
-                note_id = int(request.POST.get("study_note_id", ""))
-                with transaction.atomic():
-                    note = (
-                        StudyNote.objects.select_for_update()
-                        .filter(
-                            pk=note_id,
-                            is_shareable=True,
-                            borrower__isnull=True,
-                        )
-                        .exclude(owner=request.user)
-                        .get()
-                    )
-                    decrypt_note_payload(note.ciphertext, key)
-                    note.borrower = request.user
-                    note.borrowed_at = timezone.now()
-                    note.returned_at = None
-                    note.save(update_fields=["borrower", "borrowed_at", "returned_at", "updated_at"])
-            except (StudyNote.DoesNotExist, InvalidTag, KeyError, TypeError, ValueError):
-                messages.error(request, "That note is unavailable or failed its integrity check.")
-            else:
-                messages.success(request, "Encrypted note borrowed.")
-            return redirect(f"{reverse('index')}?tab=notes-view")
-
-        elif action == "return_study_note":
-            try:
-                note_id = int(request.POST.get("study_note_id", ""))
-                with transaction.atomic():
-                    note = StudyNote.objects.select_for_update().get(
-                        pk=note_id,
-                        borrower=request.user,
-                    )
-                    note.borrower = None
-                    note.borrowed_at = None
-                    note.returned_at = timezone.now()
-                    note.save(update_fields=["borrower", "borrowed_at", "returned_at", "updated_at"])
-            except (StudyNote.DoesNotExist, TypeError, ValueError):
-                messages.error(request, "That borrowed note could not be returned.")
-            else:
-                messages.success(request, "Encrypted note returned.")
-            return redirect(f"{reverse('index')}?tab=notes-view")
-
-        elif action == "restore_study_note":
-            try:
-                note_id = int(request.POST.get("study_note_id", ""))
-                note = StudyNote.objects.get(pk=note_id, owner=request.user)
-                payload = decrypt_note_payload(note.original_ciphertext, key)
-                if not isinstance(payload.get("title"), str) or not isinstance(payload.get("content"), str):
-                    raise ValueError("Invalid original note payload")
-                note.ciphertext = note.original_ciphertext
-                note.save(update_fields=["ciphertext", "updated_at"])
-            except (StudyNote.DoesNotExist, InvalidTag, KeyError, TypeError, ValueError):
-                messages.error(request, "The original ciphertext could not be verified; the note remains hidden.")
-            else:
-                messages.success(request, "The first verified ciphertext was restored.")
-            return redirect(f"{reverse('index')}?tab=notes-view")
 
         # 3. TAMPER DEMO ACTION
         elif action == "tamper_test":
@@ -376,12 +190,6 @@ def index(request):
 
     note_integrity_status, _, json_display = inspect_saved_note(key)
 
-    study_note_context = build_study_note_context(
-        request.user,
-        key,
-        study_note_search_query,
-    )
-
     active_borrow_records = BorrowRecord.objects.none()
     borrow_requests = BorrowRequest.objects.none()
     if request.user.is_authenticated:
@@ -395,16 +203,6 @@ def index(request):
         "msg": msg,
         "is_error": is_error,
         "result_note": result_note,
-        "search_msg": search_msg,
-        "search_is_error": search_is_error,
-        "search_query": search_query,
-        "study_note_search_query": study_note_search_query,
-        "study_note_search_msg": (
-            f"{len(study_note_context['study_note_cards']) + len(study_note_context['available_study_notes'])} matching accessible note(s)."
-            if study_note_search_query
-            else None
-        ),
-        **study_note_context,
         "json_display": json_display,
         "note_integrity_status": note_integrity_status,
         "active_view": active_view,

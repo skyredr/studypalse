@@ -33,39 +33,10 @@ def encrypt_note(my_note, secret_key):
     return saved_data
 
 def decrypt_note(json_data, secret_key):
-    return _decrypt_bytes(json_data, secret_key).decode("utf-8")
-
-
-def encrypt_note_payload(payload, secret_key):
-    serialized_payload = json.dumps(
-        payload,
-        ensure_ascii=False,
-        sort_keys=True,
-        separators=(",", ":"),
-    ).encode("utf-8")
-    return _encrypt_bytes(serialized_payload, secret_key)
-
-
-def decrypt_note_payload(json_data, secret_key):
-    if isinstance(json_data, str):
-        json_data = json.loads(json_data)
-    payload = json.loads(_decrypt_bytes(json_data, secret_key).decode("utf-8"))
-    if not isinstance(payload, dict):
-        raise ValueError("Encrypted note payload must be a JSON object.")
-    return payload
-
-
-def _encrypt_bytes(plaintext, secret_key):
-    nonce = os.urandom(12)
-    ciphertext = AESGCM(secret_key).encrypt(nonce, plaintext, None)
-    return {
-        "algorithm": "AES-256-GCM",
-        "nonce": nonce.hex(),
-        "ciphertext": ciphertext.hex(),
-    }
-
-
-def _decrypt_bytes(json_data, secret_key):
-    nonce = bytes.fromhex(json_data["nonce"])
-    ciphertext = bytes.fromhex(json_data["ciphertext"])
-    return AESGCM(secret_key).decrypt(nonce, ciphertext, None)
+    aes_gcm = AESGCM(secret_key)
+    
+    my_nonce = bytes.fromhex(json_data["nonce"])
+    my_ciphertext = bytes.fromhex(json_data["ciphertext"])
+    
+    decrypted_bytes = aes_gcm.decrypt(my_nonce, my_ciphertext, None)
+    return decrypted_bytes.decode("utf-8")
